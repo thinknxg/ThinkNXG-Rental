@@ -1471,14 +1471,22 @@ def _made_from(doctype, field, name):
 
 
 def _lead_quotations(lead, live=False):
-	"""Quotations made from a Lead: to the Customer made from it, or to the Prospect it belongs to."""
+	"""Quotations made from a Lead: to the Customer made from it, or to the Prospect it belongs to, and, by the
+	Lead they carry, to the existing Customer chosen on the Lead (that Customer's other quotations are not listed)."""
 	parties = frappe.get_all("Customer", filters={"lead_name": lead.name}, pluck="name")
 	parties += frappe.get_all("Prospect Lead", filters={"lead": lead.name, "parenttype": "Prospect"}, pluck="parent")
 	parties.append(lead.name)
 	filters = {"party_name": ["in", parties], "docstatus": ["<", 2]}
 	if live:
 		filters["status"] = ["not in", ["Lost", "Expired", "Cancelled"]]
-	return linked("Quotation", filters, ["deal_type", "transaction_date", "grand_total", "status"], "quotation")
+	fields = ["deal_type", "transaction_date", "grand_total", "status"]
+	rows = linked("Quotation", filters, fields, "quotation")
+	if frappe.get_meta("Quotation").has_field("nxg_lead"):
+		own = dict(filters, nxg_lead=lead.name)
+		own.pop("party_name", None)
+		seen = {r.name for r in rows}
+		rows += [r for r in linked("Quotation", own, fields, "quotation") if r.name not in seen]
+	return rows
 
 
 def _against(doctype, child, field, name, entry):
