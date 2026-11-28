@@ -102,6 +102,12 @@ class TestDeskForms(IntegrationTestCase):
 		self.assertTrue(any(h.endswith("rental_menu.css") for h in hooks))
 		self.assertTrue(os.path.exists(frappe.get_app_path("thinknxg_rental", "public", "js", "rental_menu.js")))
 
+	def test_command_center_sidebar_starts_collapsed(self):
+		js = open(frappe.get_app_path("thinknxg_rental", "public", "command_center", "cc_app.js")).read()
+		# collapsed unless this viewer has expanded it; the stored choice still wins
+		self.assertIn('cc.store.get("collapsed", "1")', js)
+		self.assertIn('cc.store.set("collapsed", v)', js)
+
 
 class TestFormScriptsStandAlone(IntegrationTestCase):
 	"""A form must not depend on a separately loaded desk script (app_include_js): when that file was
