@@ -1,58 +1,102 @@
-/* thinkNXG Rental floating menu bar (public/js/rental_menu.js). */
-.nxg-fbar,
-.nxg-fbar-show {
+/* thinkNXG Rental floating menu (public/js/rental_menu.js): a small round button at the bottom right
+   that opens the menu as a panel above it and closes again on a second click or a click outside. */
+.nxg-fab {
 	display: none;
 	position: fixed;
 	z-index: 1030;
-	bottom: 12px;
-	left: 50%;
-	transform: translateX(-50%);
+	right: calc(16px + env(safe-area-inset-right, 0px));
+	bottom: calc(16px + env(safe-area-inset-bottom, 0px));
 	font-size: var(--text-md, 13px);
-	background: var(--card-bg, #fff);
-	border: 1px solid var(--border-color, #e2e2e2);
-	box-shadow: var(--shadow-lg, 0 8px 24px rgba(0, 0, 0, 0.14));
 }
-body.nxg-fbar-on .nxg-fbar,
-body.nxg-fbar-min-on .nxg-fbar-show {
+body.nxg-fbar-on .nxg-fab {
 	display: block;
 }
-/* Room at the end of every page, so the bar never covers the last row or the form's footer. */
-body.nxg-fbar-on .page-container,
-body.nxg-fbar-on .layout-main {
-	padding-bottom: 64px;
-}
-.nxg-fbar {
-	max-width: calc(100vw - 24px);
-	padding: 4px;
-	border-radius: var(--border-radius-lg, 12px);
-}
-.nxg-fbar-show {
-	padding: 6px 14px;
-	border-radius: 999px;
-	color: var(--text-color, #1f272e);
-	font-weight: 500;
+.nxg-fab-btn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	color: #fff;
+	background: var(--primary, #2490ef);
+	border: 0;
+	border-radius: 50%;
+	box-shadow: var(--shadow-lg, 0 8px 24px rgba(0, 0, 0, 0.18));
 	cursor: pointer;
+	transition: transform 0.2s ease, background-color 0.2s ease;
 }
-.nxg-fbar-row {
-	display: flex;
-	align-items: center;
-	gap: 2px;
+.nxg-fab-btn:hover {
+	filter: brightness(1.06);
 }
-.nxg-fbar-groups {
-	display: flex;
-	align-items: center;
-	gap: 2px;
+.nxg-fab-btn:focus-visible {
+	outline: 2px solid var(--primary, #2490ef);
+	outline-offset: 3px;
+}
+.nxg-fab-btn svg {
+	width: 20px;
+	height: 20px;
+	stroke: currentColor;
+	fill: none;
+	stroke-width: 2;
+	stroke-linecap: round;
+	transition: transform 0.2s ease;
+}
+.nxg-fab-btn .nxg-ico-close {
+	display: none;
+}
+.nxg-fab.open .nxg-ico-menu {
+	display: none;
+}
+.nxg-fab.open .nxg-ico-close {
+	display: block;
+}
+.nxg-fab.open .nxg-fab-btn {
+	background: var(--text-color, #1f272e);
+}
+
+/* The panel grows out of the button's corner. */
+.nxg-fbar {
+	box-sizing: border-box;
+	position: absolute;
+	right: 0;
+	bottom: calc(100% + 10px);
+	width: min(320px, calc(100vw - 32px));
+	max-height: min(70vh, calc(100vh - 96px - env(safe-area-inset-bottom, 0px)));
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: 6px;
+	background: var(--card-bg, #fff);
+	border: 1px solid var(--border-color, #e2e2e2);
+	border-radius: var(--border-radius-lg, 12px);
+	box-shadow: var(--shadow-lg, 0 8px 24px rgba(0, 0, 0, 0.14));
+	transform-origin: bottom right;
+	opacity: 0;
+	visibility: hidden;
+	pointer-events: none;
+	transform: scale(0.6) translateY(12px);
+	transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.15s ease, visibility 0s linear 0.2s;
+}
+.nxg-fab.open .nxg-fbar {
+	opacity: 1;
+	visibility: visible;
+	pointer-events: auto;
+	transform: none;
+	transition-delay: 0s;
 }
 .nxg-fbar button,
 .nxg-fbar-home {
+	display: block;
+	width: 100%;
+	box-sizing: border-box;
 	font: inherit;
 	font-weight: 500;
+	text-align: left;
 	color: var(--text-color, #1f272e);
 	background: none;
 	border: 0;
 	border-radius: var(--border-radius, 6px);
-	padding: 6px 10px;
-	white-space: nowrap;
+	padding: 9px 10px;
 	cursor: pointer;
 	text-decoration: none;
 }
@@ -64,51 +108,32 @@ body.nxg-fbar-on .layout-main {
 }
 .nxg-fbar-home {
 	color: var(--primary, #2490ef);
-	border-right: 1px solid var(--border-color, #e2e2e2);
-	border-radius: var(--border-radius, 6px) 0 0 var(--border-radius, 6px);
-	margin-right: 2px;
-}
-.nxg-fbar-group {
-	position: relative;
+	margin-bottom: 2px;
 }
 .nxg-fbar-group > button::after {
 	content: "";
-	display: inline-block;
-	margin-left: 6px;
-	vertical-align: 2px;
+	float: right;
+	margin-top: 6px;
 	border: 4px solid transparent;
-	border-bottom-color: currentColor;
-	border-top: 0;
+	border-top-color: currentColor;
+	border-bottom: 0;
 	opacity: 0.6;
+	transition: transform 0.15s ease;
+}
+.nxg-fbar-group.open > button::after {
+	transform: rotate(180deg);
 }
 .nxg-fbar-group.current > button {
-	box-shadow: inset 0 -2px 0 var(--primary, #2490ef);
+	box-shadow: inset 3px 0 0 var(--primary, #2490ef);
 }
 .nxg-fbar-group.portal > button {
 	color: var(--primary, #2490ef);
 }
-.nxg-fbar-min {
-	color: var(--text-muted, #6c7680) !important;
-	padding: 6px 8px !important;
-}
-.nxg-fbar-toggle {
-	display: none;
-}
-/* The lists open upwards, above the bar. */
 .nxg-fbar-drop {
 	display: none;
-	box-sizing: border-box;
-	position: absolute;
-	bottom: calc(100% + 8px);
-	left: 0;
-	width: 340px;
 	margin: 0;
-	padding: 4px;
+	padding: 0 0 4px 10px;
 	list-style: none;
-	background: var(--card-bg, #fff);
-	border: 1px solid var(--border-color, #e2e2e2);
-	border-radius: var(--border-radius-md, 8px);
-	box-shadow: var(--shadow-md, 0 4px 16px rgba(0, 0, 0, 0.12));
 }
 .nxg-fbar-group.open .nxg-fbar-drop {
 	display: block;
@@ -132,7 +157,7 @@ body.nxg-fbar-on .layout-main {
 .nxg-fbar-drop a.nxg-open {
 	flex: 1;
 	min-width: 0;
-	padding: 6px 8px;
+	padding: 8px;
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -148,61 +173,11 @@ body.nxg-fbar-on .layout-main {
 	color: var(--text-color, #1f272e);
 	background: var(--card-bg, #fff);
 }
-
-/* Narrow screens: Home and Menu; Menu opens every group as a panel above the bar. */
-@media (max-width: 1100px) {
-	.nxg-fbar-toggle {
-		display: inline-block;
-	}
-	.nxg-fbar-groups {
-		display: none;
-	}
-	.nxg-fbar.sheet .nxg-fbar-groups {
-		display: block;
-		position: absolute;
-		bottom: calc(100% + 8px);
-		left: 50%;
-		transform: translateX(-50%);
-		width: min(380px, calc(100vw - 24px));
-		max-height: 70vh;
-		overflow-y: auto;
-		padding: 4px;
-		background: var(--card-bg, #fff);
-		border: 1px solid var(--border-color, #e2e2e2);
-		border-radius: var(--border-radius-md, 8px);
-		box-shadow: var(--shadow-md, 0 4px 16px rgba(0, 0, 0, 0.12));
-	}
-	.nxg-fbar.sheet .nxg-fbar-group > button {
-		width: 100%;
-		text-align: left;
-	}
-	.nxg-fbar.sheet .nxg-fbar-group > button::after {
-		float: right;
-		margin-top: 7px;
-		border-top: 4px solid currentColor;
-		border-bottom: 0;
-	}
-	.nxg-fbar.sheet .nxg-fbar-drop {
-		position: static;
-		width: auto;
-		max-width: none !important;
-		border: 0;
-		box-shadow: none;
-		padding: 0 0 4px 12px;
-	}
-}
-
-/* stepped aside while the user scrolls down (rental_menu.js watch_scroll) */
-.nxg-fbar {
-	transition: transform 0.2s ease, opacity 0.2s ease;
-}
-.nxg-fbar.nxg-fbar-away {
-	transform: translate(-50%, calc(100% + 24px));
-	opacity: 0;
-	pointer-events: none;
-}
 @media (prefers-reduced-motion: reduce) {
-	.nxg-fbar {
+	.nxg-fab-btn,
+	.nxg-fab-btn svg,
+	.nxg-fbar,
+	.nxg-fbar-group > button::after {
 		transition: none;
 	}
 }

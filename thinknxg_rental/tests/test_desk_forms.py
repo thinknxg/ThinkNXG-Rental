@@ -95,9 +95,12 @@ class TestDeskForms(IntegrationTestCase):
 		self.assertIn("body.nxg-rental-form .layout-main.layout-two-column", css)
 		self.assertIn("max-width: 1365.98px", css)
 		self.assertIn('classList.toggle("nxg-rental-form"', js)
-		# the floating menu steps aside while scrolling down
-		self.assertIn(".nxg-fbar.nxg-fbar-away", css)
-		self.assertIn("function watch_scroll", js)
+		# the menu is a small round button at the bottom right that expands into the panel
+		self.assertIn(".nxg-fab-btn", css)
+		self.assertIn("env(safe-area-inset-bottom", css)
+		self.assertIn(".nxg-fab.open .nxg-fbar", css)
+		self.assertIn("function toggle", js)
+		self.assertIn("fab.contains(e.target)", js)
 		hooks = frappe.get_hooks("app_include_css", app_name="thinknxg_rental")
 		self.assertTrue(any(h.endswith("rental_menu.css") for h in hooks))
 		self.assertTrue(os.path.exists(frappe.get_app_path("thinknxg_rental", "public", "js", "rental_menu.js")))

@@ -1,5 +1,6 @@
-// thinkNXG Rental menu bar: floats at the bottom of every desk page while the user works in
-// thinkNXG Rental (forms, lists, reports, Print), with Home to get back to the workspace.
+// thinkNXG Rental menu: a small round button at the bottom right of every desk page while the user
+// works in thinkNXG Rental (forms, lists, reports, Print). It opens the menu, with Home to get back to
+// the workspace, and closes it on a second click, a click outside or Escape.
 //
 // It also keeps thinkNXG Rental as the app on screen. A v16 desk shows the sidebar of the module a
 // page belongs to, so Print (Printing) or a Customer (Selling) used to swap the thinkNXG Rental
@@ -13,10 +14,10 @@
 	const APP = "thinkNXG Rental"; // the workspace, and the module sidebar of the same name
 	const HOME = "/app/thinknxg-rental";
 	const CONTEXT_KEY = "nxg_rental_context";
-	const MIN_KEY = "nxg_rental_menu_min";
 
 	let menu = null;
-	let bar = null;
+	let bar = null; // the panel
+	let fab = null; // button and panel
 	let rental_doctypes = new Set();
 
 	// Storage can be blocked (private windows); the bar then just forgets.
@@ -76,103 +77,80 @@
 	const link = (route, label, cls, title) =>
 		`<a class="${cls || ""}" href="${esc(route)}"${title ? ` title="${esc(title)}"` : ""}>${esc(label)}</a>`;
 
+	const ICON_MENU = '<svg class="nxg-ico-menu" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+	const ICON_CLOSE = '<svg class="nxg-ico-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
 	function render() {
+		fab = document.createElement("div");
+		fab.className = "nxg-fab";
 		bar = document.createElement("div");
 		bar.className = "nxg-fbar";
+		bar.id = "nxg-fbar";
 		bar.setAttribute("role", "navigation");
 		bar.setAttribute("aria-label", APP);
 		bar.innerHTML = `
-			<div class="nxg-fbar-row">
-				${link(HOME, __("Home"), "nxg-fbar-home", __("Back to the {0} workspace", [APP]))}
-				<button type="button" class="nxg-fbar-toggle" aria-expanded="false">${esc(__("Menu"))}</button>
-				<div class="nxg-fbar-groups">${menu.groups
-					.map(
-						(g) => `
-					<div class="nxg-fbar-group${g.portal ? " portal" : ""}">
-						<button type="button" aria-expanded="false">${esc(g.label)}</button>
-						<ul class="nxg-fbar-drop">${g.items
-							.map(
-								(i) => `<li data-doctype="${esc(i.doctype)}">
-							${link(i.route, i.label, "nxg-open")}
-							${i.new ? link(i.new, "+ " + __("New"), "nxg-side", __("New {0}", [__(i.label)])) : ""}
-							${i.portal && i.doctype ? link(i.portal, __("Portal"), "nxg-side", __("Open in the admin portal")) : ""}
-						</li>`
-							)
-							.join("")}</ul>
-					</div>`
-					)
-					.join("")}</div>
-				<button type="button" class="nxg-fbar-min" title="${esc(__("Hide the menu"))}" aria-label="${esc(
-					__("Hide the menu")
-				)}">&minus;</button>
-			</div>`;
-		const show = document.createElement("button");
-		show.type = "button";
-		show.className = "nxg-fbar-show";
-		show.textContent = __("{0} menu", [APP]);
+			${link(HOME, __("Home"), "nxg-fbar-home", __("Back to the {0} workspace", [APP]))}
+			${menu.groups
+				.map(
+					(g) => `
+				<div class="nxg-fbar-group${g.portal ? " portal" : ""}">
+					<button type="button" aria-expanded="false">${esc(g.label)}</button>
+					<ul class="nxg-fbar-drop">${g.items
+						.map(
+							(i) => `<li data-doctype="${esc(i.doctype)}">
+						${link(i.route, i.label, "nxg-open")}
+						${i.new ? link(i.new, "+ " + __("New"), "nxg-side", __("New {0}", [__(i.label)])) : ""}
+						${i.portal && i.doctype ? link(i.portal, __("Portal"), "nxg-side", __("Open in the admin portal")) : ""}
+					</li>`
+						)
+						.join("")}</ul>
+				</div>`
+				)
+				.join("")}`;
+		const btn = document.createElement("button");
+		btn.type = "button";
+		btn.className = "nxg-fab-btn";
+		btn.setAttribute("aria-controls", "nxg-fbar");
+		btn.setAttribute("aria-expanded", "false");
+		btn.setAttribute("aria-label", __("{0} menu", [APP]));
+		btn.title = __("{0} menu", [APP]);
+		btn.innerHTML = ICON_MENU + ICON_CLOSE;
 
+		btn.addEventListener("click", () => toggle());
 		bar.addEventListener("click", on_click);
-		bar.addEventListener("keydown", (e) => e.key === "Escape" && close());
-		show.addEventListener("click", () => minimize(false));
-		document.addEventListener("click", (e) => {
-			if (!bar.contains(e.target)) close();
+		fab.addEventListener("keydown", (e) => {
+			if (e.key === "Escape" && fab.classList.contains("open")) {
+				toggle(false);
+				btn.focus();
+			}
 		});
-		window.addEventListener("resize", () => bar.querySelectorAll(".nxg-fbar-group.open").forEach(place));
-		document.body.append(bar, show);
-		watch_scroll();
+		document.addEventListener("click", (e) => {
+			if (!fab.contains(e.target)) toggle(false);
+		});
+		fab.append(bar, btn);
+		document.body.append(fab);
 	}
 
-	// The bar floats over the page, so it steps aside while the user scrolls down through a form or
-	// list (fields and grid rows under it stay readable) and comes back on scrolling up, at the end
-	// of the page, or when the pointer or keyboard focus reaches the bottom of the screen. The desk
-	// scrolls the window or, in v16, its main section; both are watched.
-	function watch_scroll() {
-		const last = new WeakMap();
-		const AWAY = "nxg-fbar-away";
-		const set_away = (away) => {
-			if (bar.classList.contains("sheet") || bar.querySelector(".nxg-fbar-group.open")) away = false;
-			bar.classList.toggle(AWAY, away);
-		};
-		const on_scroll = (e) => {
-			const el = e.target === document ? document.scrollingElement : e.target;
-			if (!el || !el.scrollHeight) return;
-			const top = el.scrollTop;
-			const prev = last.has(el) ? last.get(el) : top;
-			last.set(el, top);
-			const at_end = top + el.clientHeight >= el.scrollHeight - 80;
-			if (at_end || top < 40) return set_away(false);
-			if (Math.abs(top - prev) < 6) return;
-			set_away(top > prev);
-		};
-		// capture: scroll events do not bubble from inner scrolling elements
-		document.addEventListener("scroll", on_scroll, { capture: true, passive: true });
-		document.addEventListener("mousemove", (e) => {
-			if (bar.classList.contains(AWAY) && e.clientY > window.innerHeight - 70) set_away(false);
-		}, { passive: true });
-		bar.addEventListener("focusin", () => set_away(false));
-		frappe.router.on("change", () => set_away(false));
+	function toggle(open) {
+		if (!fab) return;
+		const on = open === undefined ? !fab.classList.contains("open") : open;
+		fab.classList.toggle("open", on);
+		fab.querySelector(".nxg-fab-btn").setAttribute("aria-expanded", on ? "true" : "false");
+		if (!on) close();
 	}
 
 	function on_click(e) {
-		if (e.target.closest(".nxg-fbar-min")) return minimize(true);
-		if (e.target.closest(".nxg-fbar-toggle")) {
-			const open = bar.classList.toggle("sheet");
-			e.target.closest("button").setAttribute("aria-expanded", open ? "true" : "false");
-			return;
-		}
 		const btn = e.target.closest(".nxg-fbar-group > button");
 		if (btn) {
 			const g = btn.parentElement;
 			close(g);
 			const open = g.classList.toggle("open");
 			btn.setAttribute("aria-expanded", open ? "true" : "false");
-			if (open) place(g);
 			return;
 		}
 		const a = e.target.closest("a");
 		if (!a) return;
-		close();
-		bar.classList.remove("sheet");
+		toggle(false);
 		const href = a.getAttribute("href");
 		// Desk routes open in place, in thinkNXG Rental; the portal opens as a page of its own.
 		if (href.startsWith("/app/") && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
@@ -180,21 +158,6 @@
 			e.stopPropagation();
 			frappe.set_route(href);
 		}
-	}
-
-	// An open list stays on the screen: moved left when it would run past the right edge.
-	function place(g) {
-		const drop = g.querySelector(".nxg-fbar-drop");
-		if (bar.classList.contains("sheet")) {
-			drop.style.left = "";
-			return;
-		}
-		const margin = 8;
-		drop.style.left = "0px";
-		drop.style.maxWidth = `${window.innerWidth - 2 * margin}px`;
-		const r = drop.getBoundingClientRect();
-		const shift = Math.max(margin - r.left, Math.min(0, window.innerWidth - margin - r.right));
-		drop.style.left = `${shift}px`;
 	}
 
 	function close(except) {
@@ -206,24 +169,14 @@
 		});
 	}
 
-	function minimize(on) {
-		write("localStorage", MIN_KEY, on ? "1" : "0");
-		refresh();
-	}
-
 	function refresh() {
 		if (!bar) return;
 		const route = frappe.get_route() || [];
 		const on = in_rental();
-		const min = read("localStorage", MIN_KEY) === "1";
 		// thinkNXG Rental forms get the full width on mid-size screens (css/rental_menu.css)
 		document.body.classList.toggle("nxg-rental-form", route[0] === "Form" && rental_doctypes.has(route[1]));
-		document.body.classList.toggle("nxg-fbar-on", on && !min);
-		document.body.classList.toggle("nxg-fbar-min-on", on && min);
-		if (!on) {
-			close();
-			bar.classList.remove("sheet");
-		}
+		document.body.classList.toggle("nxg-fbar-on", on);
+		if (!on) toggle(false);
 		// The group holding the page on screen is marked.
 		bar.querySelectorAll(".nxg-fbar-group").forEach((g) => {
 			g.classList.toggle("current", !!route[1] && !!g.querySelector(`li[data-doctype="${CSS.escape(route[1])}"]`));
