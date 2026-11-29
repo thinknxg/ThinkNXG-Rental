@@ -82,7 +82,8 @@
 		cc.store.set("collapsed", v);
 		collapseBtn.replaceChildren(cc.icon(v === "1" ? "panel-left-open" : "panel-left-close"), el("span", { class: "cc-label", text: v === "1" ? __("Expand") : __("Collapse sidebar") }));
 	} });
-	app.dataset.collapsed = cc.store.get("collapsed", "0");
+	// collapsed to the icon rail until the user expands it; their choice is kept in this browser
+	app.dataset.collapsed = cc.store.get("collapsed", "1");
 	collapseBtn.append(cc.icon(app.dataset.collapsed === "1" ? "panel-left-open" : "panel-left-close"), el("span", { class: "cc-label", text: app.dataset.collapsed === "1" ? __("Expand") : __("Collapse sidebar") }));
 
 	const brand = el("a", { class: "cc-brand", href: cc.base + "/dashboard" }, el("img", { src: "/assets/thinknxg_rental/images/logo.svg", alt: "" }), el("div", {}, el("b", { text: "thinkNXG Rental" }), el("span", { text: __("Command Center") })));
