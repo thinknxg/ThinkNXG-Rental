@@ -101,3 +101,15 @@ frappe.ui.form.on("Hire Order", {
 			method: "thinknxg_rental.thinknxg_rental.doctype.rental_pro_forma_invoice.rental_pro_forma_invoice.make_from_hire_order", frm }), __("Create"));
 	},
 });
+
+// Default Terms and Conditions on a new Hire Order, from the "Hire Order" Terms and Conditions record
+frappe.ui.form.on("Hire Order", {
+        onload(frm) {
+                if (!frm.is_new() || frm.doc.terms) return;
+                frappe.db.get_value("Terms and Conditions", "Hire Order", "terms").then((r) => {
+                        if (r.message && r.message.terms) {
+                                frm.set_value("terms", r.message.terms);
+                        }
+                });
+        },
+});
