@@ -44,6 +44,7 @@ _N = "thinknxg_rental.services.customer_notify."  # customer portal notification
 
 doc_events = {
 	"Supplier": {"validate": "thinknxg_rental.services.subcontracting.supplier_validate"},
+        "Hire Order": {"before_validate": "thinknxg_rental.events.hire_order.default_terms"},
 	# customer portal notifications (services/customer_notify.py)
 	"Rental Contract": {"on_submit": [_N + "rental_contract_submitted", "thinknxg_rental.events.deposits.contract_submitted"]},
 	# a Journal Entry that posts a Rental Contract Payment is cancelled only through it (services/deposits.py)

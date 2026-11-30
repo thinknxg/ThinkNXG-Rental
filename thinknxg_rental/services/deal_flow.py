@@ -58,10 +58,22 @@ def _prospect_from_lead(lead):
     return doc.name
 
 
+def _lead_customer(lead):
+    """The existing Customer of a Lead: the one chosen in its Customer field (From Customer), else the one
+    made from it. A Lead that has a Customer is always quoted to that Customer. Quoting it to a Prospect would
+    make a second Customer when the quotation moves on to a Hire Order, Contract or Rental Site."""
+    chosen = lead.get("customer")
+    if chosen and frappe.db.exists("Customer", chosen):
+        return chosen
+    if not lead.get("name"):
+        return None
+    return frappe.db.get_value("Customer", {"lead_name": lead.get("name")}, "name")
+
+
 def _set_party_from_lead(source, target):
     # An existing Customer of this Lead is quoted directly. A new lead is quoted as a Prospect
     # (made here, or the one it already belongs to), and becomes a Customer later from the quotation.
-    customer = frappe.db.get_value("Customer", {"lead_name": source.name}, "name")
+    customer = _lead_customer(source)
     if customer:
         target.quotation_to = "Customer"
         target.party_name = customer
@@ -150,6 +162,14 @@ def _make_customer_from_quotation(quotation_name):
 def _get_customer(source):
     # A quotation created against a Lead has no Customer yet. Do not stop there: use the Customer
     # already made from the Lead, or make it now.
+    # Made for a Lead or Prospect: the Customer its Lead already has (chosen on the Lead, or made from it)
+    # is used, so a quotation raised to a Prospect before the Lead had a Customer does not make a second one.
+    lead = source.get("nxg_lead")
+    explicit = source.get("customer") or (source.get("quotation_to") == "Customer" and source.get("party_name"))
+    if lead and not explicit:
+        existing = _lead_customer(frappe.db.get_value("Lead", lead, ["name", "customer"], as_dict=True) or {})
+        if existing:
+            return existing
     if source.get("quotation_to") == "Customer" and source.get("party_name"):
         return source.party_name
     if source.get("customer"):
