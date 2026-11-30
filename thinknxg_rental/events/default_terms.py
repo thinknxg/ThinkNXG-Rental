@@ -14,7 +14,7 @@ TEMPLATES = {
         "Hire Order Contract": "Hire Order Contract - Quotation",
     },
     "Hire Order Contract": {
-        "Hire Order Contract": "Hire Order Contract - Quotation",
+        "Hire Order Contract": "Hire Order Contract - Terms",
     },
     "Sales Invoice": {
         "Material Hire": "Material Hire - Invoice",
