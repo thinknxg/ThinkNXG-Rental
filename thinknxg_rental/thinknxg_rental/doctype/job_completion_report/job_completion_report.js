@@ -473,3 +473,14 @@ frappe.ui.form.on("Job Completion Report", {
         if (grid && grid.add_custom_button) grid.add_custom_button(__("Add Job Line"), () => nxg_add_job_line(frm));
     },
 });
+
+// Open the linked Rental Contract (same record as the rental_contract link field)
+frappe.ui.form.on("Job Completion Report", {
+        refresh(frm) {
+                if (frm.doc.rental_contract) {
+                        frm.add_custom_button(__("Rental Contract"), () => {
+                                frappe.set_route("Form", "Rental Contract", frm.doc.rental_contract);
+                        });
+                }
+        },
+});
