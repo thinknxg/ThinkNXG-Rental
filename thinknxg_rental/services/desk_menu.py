@@ -34,6 +34,7 @@ MENU = [
 	dict(label="Hire Orders", items=[
 		dict(entry="hire-order", doctype="Hire Order"),
 		dict(entry="hire-order-contract", doctype="Hire Order Contract"),
+		dict(doctype="Hire Order Contract Amendment", label="Contract Amendment"),
 		dict(entry="pro-forma-invoice", doctype="Rental Pro Forma Invoice", label="Pro Forma Invoice"),
 		dict(entry="jcr", doctype="Job Completion Report"),
 		dict(doctype="JCR Billing Schedule"),
@@ -110,6 +111,7 @@ MENU = [
 	dict(label="Reports", items=[
 		dict(report="Material at Site"),
 		dict(report="Rental Stock Position"),
+		dict(report="HOC Revision History"),
 		dict(report="Cross Hire Position"),
 		dict(report="Unbilled Rental"),
 		dict(report="Damage and Loss Register"),
