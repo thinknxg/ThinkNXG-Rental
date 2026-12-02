@@ -1,6 +1,6 @@
 # Hire Order Contract amendments and revision-based billing
 
-Version 2.11. Branch `feature/hoc-amendment-jcr-billing`.
+Branch `feature/hoc-amendment-jcr-billing`.
 
 ```
 Hire Order Contract  ->  Contract Amendment  ->  Approval  ->  Revision in force  ->  Job Completion Report
