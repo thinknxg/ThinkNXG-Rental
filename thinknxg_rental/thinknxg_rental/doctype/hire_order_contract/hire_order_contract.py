@@ -251,3 +251,39 @@ def nxg_apply_dimensions(doc, row):
     if old is None or any(flt(old.get(f)) != flt(row.get(f)) for f in ("nxg_length", "nxg_breadth", "nxg_height")):
         row.nxg_qty = flt(length * breadth * height, row.precision("nxg_qty"))
         row.qty = row.nxg_qty
+
+
+INCREASE_QTY_ROLES = ("System Manager", "Rental Manager")
+
+
+@frappe.whitelist()
+def increase_quantity(hire_order_contract, contract_item, new_qty, reason):
+    """The client's PO amendment: raise the No. of Jobs of one line of a SUBMITTED contract. The line amount,
+    the contract totals and the balances are recalculated, and the change is logged on the contract."""
+    from thinknxg_rental.thinknxg_rental.doctype.job_completion_report.job_completion_report import (
+        get_reported_qty, get_returned_qty_by_line, rotation_state)
+    frappe.only_for(INCREASE_QTY_ROLES)
+    doc = frappe.get_doc("Hire Order Contract", hire_order_contract)
+    if doc.docstatus != 1:
+        frappe.throw(_("Only a submitted contract can be changed this way"))
+    reason = (reason or "").strip()
+    if not reason:
+        frappe.throw(_("Enter the reason (for example the amended PO number)"))
+    line = next((d for d in doc.items if d.name == contract_item), None)
+    if not line:
+        frappe.throw(_("Job line not found on {0}").format(doc.name))
+    old_qty, new_qty = flt(line.qty), flt(new_qty)
+    if new_qty <= old_qty:
+        frappe.throw(_("The new quantity must be more than the current {0}").format(f"{old_qty:g}"))
+    amount = new_qty * (cint(line.nxg_duration) or 1) * flt(line.contract_rate)
+    line.db_set({"qty": new_qty, "contract_amount": amount}, update_modified=False)
+    reported = get_reported_qty(doc.name)
+    returned = get_returned_qty_by_line(doc.name)
+    balance, rotation, _rotations = rotation_state(line, reported, returned)
+    line.db_set({"jcr_qty": flt(reported.get(line.name)), "balance_qty": balance, "rotation_no": rotation}, update_modified=False)
+    doc.db_set({"total_jobs": sum(flt(d.qty) for d in doc.items),
+                "total_contract_amount": sum(flt(d.contract_amount) for d in doc.items)}, update_modified=False)
+    doc.add_comment("Edit", _("{0}: quantity of {1} raised from {2} to {3}. Reason: {4}").format(
+        frappe.session.user, line.job_type_name or line.job_type, f"{old_qty:g}", f"{new_qty:g}", reason))
+    doc.notify_update()
+    return {"old_qty": old_qty, "new_qty": new_qty, "contract_amount": amount, "balance_qty": balance}

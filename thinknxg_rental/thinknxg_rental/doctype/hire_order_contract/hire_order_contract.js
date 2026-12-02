@@ -186,3 +186,32 @@ frappe.ui.form.on("Hire Order Contract Item", {
 frappe.ui.form.on("Hire Order Contract", {
     items_remove: (frm) => nxg_update_totals(frm),
 });
+
+// Increase Quantity: the client's PO amendment on a submitted contract (logged on the contract)
+frappe.ui.form.on("Hire Order Contract", {
+        refresh(frm) {
+                if (frm.doc.docstatus !== 1 || !["System Manager", "Rental Manager"].some((r) => frappe.user.has_role(r))) return;
+                frm.add_custom_button(__("Increase Quantity"), () => {
+                        const opts = (frm.doc.items || []).map((d) => ({
+                                value: d.name,
+                                label: `${d.job_type_name || d.job_type}${d.location ? " @ " + d.location : ""} (${flt(d.qty)} now)`,
+                        }));
+                        frappe.prompt(
+                                [
+                                        { fieldname: "line", fieldtype: "Select", label: __("Job Line"), options: opts, reqd: 1 },
+                                        { fieldname: "qty", fieldtype: "Float", label: __("New No. of Jobs"), reqd: 1 },
+                                        { fieldname: "reason", fieldtype: "Small Text", label: __("Reason (e.g. amended PO no.)"), reqd: 1 },
+                                ],
+                                (v) => {
+                                        frappe.call({
+                                                method: "thinknxg_rental.thinknxg_rental.doctype.hire_order_contract.hire_order_contract.increase_quantity",
+                                                args: { hire_order_contract: frm.doc.name, contract_item: v.line, new_qty: v.qty, reason: v.reason },
+                                                freeze: true,
+                                        }).then(() => frm.reload_doc());
+                                },
+                                __("Increase Quantity"),
+                                __("Update")
+                        );
+                }, __("Actions"));
+        },
+});
