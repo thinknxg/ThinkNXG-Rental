@@ -197,11 +197,11 @@ def get_open_job_lines(doc, all_lines=False):
 
 
 @frappe.whitelist()
-def get_job_lines(hire_order_contract: str):
+def get_job_lines(hire_order_contract: str, all_lines=0):
 	"""For the JCR form: every job line with jobs still to report, and the contract's billing choice."""
 	doc = _source(hire_order_contract)
 	return {
-		"lines": get_open_job_lines(doc),
+		"lines": get_open_job_lines(doc, all_lines=bool(cint(all_lines))) or get_open_job_lines(doc, all_lines=True),
 		"contract_charge_billing": doc.contract_charge_billing,
 		"company": doc.company,
 		"rental_contract": get_contract_for_source("Hire Order Contract", doc.name),

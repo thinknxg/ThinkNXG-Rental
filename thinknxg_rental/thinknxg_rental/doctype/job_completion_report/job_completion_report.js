@@ -415,7 +415,7 @@ function nxg_add_job_line(frm) {
     }
     frappe.call({
         method: "thinknxg_rental.thinknxg_rental.doctype.hire_order_contract.hire_order_contract.get_job_lines",
-        args: { hire_order_contract: frm.doc.hire_order_contract },
+        args: { hire_order_contract: frm.doc.hire_order_contract, all_lines: 1 },
     }).then((r) => {
         const m = r.message || {};
         const lines = (m.lines || [])
@@ -424,15 +424,14 @@ function nxg_add_job_line(frm) {
                     .filter((x) => x.contract_item === l.name)
                     .reduce((a, x) => a + flt(x.job_qty), 0);
                 return Object.assign({}, l, { left: flt(l.remaining) - used });
-            })
-            .filter((l) => l.left > 1e-6);
+            });
         if (!lines.length) {
             frappe.msgprint(__("Every job on this contract is already used on this JCR or on submitted JCRs."));
             return;
         }
         const opts = lines.map((l) => ({
             value: l.name,
-            label: `${l.job_type_name || l.job_type}${l.location ? " @ " + l.location : ""} (${flt(l.left, 3)} left)`,
+            label: `${l.job_type_name || l.job_type}${l.location ? " @ " + l.location : ""} (${l.left > 1e-6 ? flt(l.left, 3) + " left" : "contract qty used"})`,
         }));
         frappe.prompt(
             [
