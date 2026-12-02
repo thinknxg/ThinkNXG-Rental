@@ -177,7 +177,7 @@ def make_reservation(source_name: str, target_doc=None):
 	return target
 
 
-def get_open_job_lines(doc):
+def get_open_job_lines(doc, all_lines=False):
 	"""Job lines of a Hire Order Contract that still have jobs without a JCR."""
 	from thinknxg_rental.thinknxg_rental.doctype.job_completion_report.job_completion_report import get_reported_qty, get_returned_qty_by_line, remaining_jobs
 
@@ -192,7 +192,7 @@ def get_open_job_lines(doc):
 			contract_rate=flt(d.contract_rate), excess_rate_basis=d.excess_rate_basis, excess_rate=flt(d.excess_rate),
 		)
 		for d in doc.items
-		if remaining_jobs(d, reported, returned) > 1e-6
+		if all_lines or remaining_jobs(d, reported, returned) > 1e-6
 	]
 
 
@@ -216,12 +216,15 @@ def make_jcr(source_name: str, target_doc=None, args=None):
     source = _source(source_name)
     lines = get_open_job_lines(source)
     if not lines:
+        # work cannot stop while the client's amendment is pending: a fully reported contract still takes a JCR
+        lines = get_open_job_lines(source, all_lines=True)
+    if not lines:
         frappe.throw(_("Every job on this contract already has a Job Completion Report"))
     contract_item = (frappe.parse_json(args) if isinstance(args, str) else args or {}).get("contract_item")
     if contract_item:
         if not any(d.name == contract_item for d in source.items):
             frappe.throw(_("Job line {0} is not on Hire Order Contract {1}").format(contract_item, source.name))
-        lines = [l for l in lines if l.name == contract_item]
+        lines = [l for l in get_open_job_lines(source, all_lines=True) if l.name == contract_item]
         if not lines:
             frappe.throw(_("Every job of that job line on {0} already has a Job Completion Report").format(source.name))
     target = frappe.new_doc("Job Completion Report")
