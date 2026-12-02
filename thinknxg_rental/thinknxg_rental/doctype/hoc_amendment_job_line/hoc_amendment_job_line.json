@@ -1,0 +1,296 @@
+{
+ "name": "HOC Amendment Job Line",
+ "istable": 1,
+ "editable_grid": 1,
+ "links": [],
+ "fields": [
+  {
+   "fieldname": "amendment_action",
+   "label": "Action",
+   "fieldtype": "Select",
+   "options": "ADD\nMODIFY\nCANCEL",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 1,
+   "default": "MODIFY"
+  },
+  {
+   "fieldname": "hoc_line",
+   "label": "Original HOC Job Line",
+   "fieldtype": "Link",
+   "options": "Hire Order Contract Item",
+   "in_list_view": 1,
+   "columns": 2,
+   "description": "The contract job line this revises. Empty for ADD: the line is created when the amendment takes effect."
+  },
+  {
+   "fieldname": "job_type",
+   "label": "Job Type",
+   "fieldtype": "Link",
+   "options": "Item",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "job_type_name",
+   "label": "Job Type Name",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "location",
+   "label": "Job Location",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "description",
+   "label": "Description",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "cb_a",
+   "label": null,
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "revision_no",
+   "label": "Revision No.",
+   "fieldtype": "Int",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "previous_revision",
+   "label": "Previous Revision",
+   "fieldtype": "Link",
+   "options": "HOC Amendment Job Line",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "new_revision",
+   "label": "New Revision",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "status",
+   "label": "Status",
+   "fieldtype": "Select",
+   "options": "Draft\nPending Approval\nApproved\nEffective\nSuperseded\nRejected\nCancelled",
+   "default": "Draft",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "effective_date",
+   "label": "Effective Date",
+   "fieldtype": "Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_qty",
+   "label": "Quantity and Duration",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "contract_qty",
+   "label": "Quantity Before",
+   "fieldtype": "Float",
+   "read_only": 1
+  },
+  {
+   "fieldname": "revised_qty",
+   "label": "Revised Quantity",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "original_rotations",
+   "label": "Rotations Before",
+   "fieldtype": "Int",
+   "read_only": 1
+  },
+  {
+   "fieldname": "revised_rotations",
+   "label": "Revised Rotations",
+   "fieldtype": "Int"
+  },
+  {
+   "fieldname": "cb_q",
+   "label": null,
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "original_duration",
+   "label": "Contract Days Before",
+   "fieldtype": "Int",
+   "read_only": 1
+  },
+  {
+   "fieldname": "revised_duration",
+   "label": "Revised Contract Days",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "sb_rate",
+   "label": "Rates and Billing",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "original_rate",
+   "label": "Contract Charge Before",
+   "fieldtype": "Currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "revised_rate",
+   "label": "Revised Contract Charge",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "original_excess_rate",
+   "label": "Excess Charge Before",
+   "fieldtype": "Currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "revised_excess_rate",
+   "label": "Revised Excess Charge",
+   "fieldtype": "Currency"
+  },
+  {
+   "fieldname": "cb_r",
+   "label": null,
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "original_billing_basis",
+   "label": "Excess Basis Before",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "revised_billing_basis",
+   "label": "Revised Excess Basis",
+   "fieldtype": "Select",
+   "options": "Daily\nWeekly\nMonthly"
+  },
+  {
+   "fieldname": "original_billing_frequency",
+   "label": "Contract Charge Billing Before",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "revised_billing_frequency",
+   "label": "Revised Contract Charge Billing",
+   "fieldtype": "Select",
+   "options": "On Erection\nAt Contract End"
+  },
+  {
+   "fieldname": "sb_value",
+   "label": "Value",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "original_amount",
+   "label": "Value Before",
+   "fieldtype": "Currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "revised_amount",
+   "label": "Value After",
+   "fieldtype": "Currency",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "cb_v",
+   "label": null,
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "hire_order_contract",
+   "label": "Hire Order Contract",
+   "fieldtype": "Link",
+   "options": "Hire Order Contract",
+   "read_only": 1
+  },
+  {
+   "fieldname": "project",
+   "label": "Project",
+   "fieldtype": "Link",
+   "options": "Project",
+   "read_only": 1
+  },
+  {
+   "fieldname": "amendment_reason",
+   "label": "Amendment Reason",
+   "fieldtype": "Small Text",
+   "read_only": 1
+  }
+ ],
+ "permissions": [],
+ "field_order": [
+  "amendment_action",
+  "hoc_line",
+  "job_type",
+  "job_type_name",
+  "location",
+  "description",
+  "cb_a",
+  "revision_no",
+  "previous_revision",
+  "new_revision",
+  "status",
+  "effective_date",
+  "sb_qty",
+  "contract_qty",
+  "revised_qty",
+  "original_rotations",
+  "revised_rotations",
+  "cb_q",
+  "original_duration",
+  "revised_duration",
+  "sb_rate",
+  "original_rate",
+  "revised_rate",
+  "original_excess_rate",
+  "revised_excess_rate",
+  "cb_r",
+  "original_billing_basis",
+  "revised_billing_basis",
+  "original_billing_frequency",
+  "revised_billing_frequency",
+  "sb_value",
+  "original_amount",
+  "revised_amount",
+  "cb_v",
+  "hire_order_contract",
+  "project",
+  "amendment_reason"
+ ],
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "module": "thinkNXG Rental",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "creation": "2026-12-03 09:00:00.000000",
+ "modified": "2026-12-03 09:00:00.000000",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "actions": []
+}

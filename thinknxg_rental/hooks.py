@@ -185,5 +185,6 @@ scheduler_events = {
 		"thinknxg_rental.thinknxg_rental.doctype.rental_pro_forma_invoice.rental_pro_forma_invoice.expire",
 		"thinknxg_rental.subcontracting.doctype.subcontract_agreement.subcontract_agreement.expire_agreements",
 		"thinknxg_rental.services.subcontracting.compliance_alerts",
+		"thinknxg_rental.thinknxg_rental.doctype.hire_order_contract_amendment.hire_order_contract_amendment.promote_effective",
 	],
 }

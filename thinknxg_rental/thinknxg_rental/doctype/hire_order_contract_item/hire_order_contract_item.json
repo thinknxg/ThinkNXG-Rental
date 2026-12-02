@@ -29,7 +29,8 @@
   "cb_130",
   "jcr_qty",
   "balance_qty",
-  "rotation_no"
+  "rotation_no",
+  "added_by_amendment"
  ],
  "fields": [
   {
@@ -213,10 +214,18 @@
    "label": "Current Rotation",
    "read_only": 1,
    "no_copy": 1
+  },
+  {
+   "fieldname": "added_by_amendment",
+   "label": "Added by Amendment",
+   "fieldtype": "Link",
+   "options": "Hire Order Contract Amendment",
+   "read_only": 1,
+   "no_copy": 1
   }
  ],
  "links": [],
- "modified": "2026-10-22 18:34:44.859704",
+ "modified": "2026-12-03 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "thinkNXG Rental",
  "name": "Hire Order Contract Item",

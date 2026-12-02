@@ -1,0 +1,341 @@
+{
+ "name": "Hire Order Contract Amendment",
+ "is_submittable": 1,
+ "autoname": "naming_series:",
+ "naming_rule": "By \"Naming Series\" field",
+ "title_field": "customer_name",
+ "show_title_field_in_link": 1,
+ "track_changes": 1,
+ "search_fields": "hire_order_contract,customer_name,amendment_type,status",
+ "links": [],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "label": "Series",
+   "fieldtype": "Select",
+   "options": "HOCA-.YYYY.-.#####",
+   "default": "HOCA-.YYYY.-.#####",
+   "reqd": 1,
+   "no_copy": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "sb_contract",
+   "label": "Contract",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "hire_order_contract",
+   "label": "Hire Order Contract",
+   "fieldtype": "Link",
+   "options": "Hire Order Contract",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "customer",
+   "label": "Customer",
+   "fieldtype": "Link",
+   "options": "Customer",
+   "fetch_from": "hire_order_contract.customer",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "customer_name",
+   "label": "Customer Name",
+   "fieldtype": "Data",
+   "fetch_from": "hire_order_contract.customer_name",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cb_contract",
+   "label": null,
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "company",
+   "label": "Company",
+   "fieldtype": "Link",
+   "options": "Company",
+   "fetch_from": "hire_order_contract.company",
+   "read_only": 1
+  },
+  {
+   "fieldname": "project",
+   "label": "Project",
+   "fieldtype": "Link",
+   "options": "Project",
+   "fetch_from": "hire_order_contract.project",
+   "read_only": 1
+  },
+  {
+   "fieldname": "status",
+   "label": "Status",
+   "fieldtype": "Select",
+   "options": "Draft\nPending Approval\nApproved\nEffective\nSuperseded\nRejected\nCancelled",
+   "default": "Draft",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "sb_amendment",
+   "label": "Amendment",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "amendment_type",
+   "label": "Amendment Type",
+   "fieldtype": "Select",
+   "reqd": 1,
+   "in_standard_filter": 1,
+   "options": "Addition of Job Lines\nModification of Existing Job Lines\nReduction of Job Quantity\nExtension of Contract Period\nRate Revision\nScope Modification\nCancellation of Job Lines\nMultiple Changes"
+  },
+  {
+   "fieldname": "amendment_date",
+   "label": "Amendment Date",
+   "fieldtype": "Date",
+   "reqd": 1,
+   "default": "Today"
+  },
+  {
+   "fieldname": "effective_date",
+   "label": "Effective Date",
+   "fieldtype": "Date",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "From this date new Job Completion Reports use the revised terms. Reports already made keep the terms they were made with."
+  },
+  {
+   "fieldname": "cb_amendment",
+   "label": null,
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "revision_no",
+   "label": "Revision Number",
+   "fieldtype": "Int",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1,
+   "description": "Set when the amendment is approved."
+  },
+  {
+   "fieldname": "previous_revision",
+   "label": "Previous Revision",
+   "fieldtype": "Link",
+   "options": "Hire Order Contract Amendment",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "sb_reason",
+   "label": "Reason",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "amendment_reason",
+   "label": "Amendment Reason",
+   "fieldtype": "Small Text",
+   "reqd": 1
+  },
+  {
+   "fieldname": "description",
+   "label": "Description",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "sb_lines",
+   "label": "Amended Job Lines",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "lines",
+   "label": "Amended Job Lines",
+   "fieldtype": "Table",
+   "options": "HOC Amendment Job Line",
+   "reqd": 1
+  },
+  {
+   "fieldname": "sb_value",
+   "label": "Value",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "original_value",
+   "label": "Value Before",
+   "fieldtype": "Currency",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cb_value",
+   "label": null,
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "revised_value",
+   "label": "Value After",
+   "fieldtype": "Currency",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cb_value2",
+   "label": null,
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "value_change",
+   "label": "Change",
+   "fieldtype": "Currency",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "sb_approval",
+   "label": "Approval",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "prepared_by",
+   "label": "Prepared By",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "approved_by",
+   "label": "Approved By",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "approval_date",
+   "label": "Approval Date",
+   "fieldtype": "Date",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cb_approval",
+   "label": null,
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "rejection_reason",
+   "label": "Rejection Reason",
+   "fieldtype": "Small Text",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "cancellation_reason",
+   "label": "Cancellation Reason",
+   "fieldtype": "Small Text",
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "remarks",
+   "label": "Remarks",
+   "fieldtype": "Small Text",
+   "allow_on_submit": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "submit": 1,
+   "cancel": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Rental Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "cancel": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Rental User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "print": 1
+  }
+ ],
+ "field_order": [
+  "naming_series",
+  "sb_contract",
+  "hire_order_contract",
+  "customer",
+  "customer_name",
+  "cb_contract",
+  "company",
+  "project",
+  "status",
+  "sb_amendment",
+  "amendment_type",
+  "amendment_date",
+  "effective_date",
+  "cb_amendment",
+  "revision_no",
+  "previous_revision",
+  "sb_reason",
+  "amendment_reason",
+  "description",
+  "sb_lines",
+  "lines",
+  "sb_value",
+  "original_value",
+  "cb_value",
+  "revised_value",
+  "cb_value2",
+  "value_change",
+  "sb_approval",
+  "prepared_by",
+  "approved_by",
+  "approval_date",
+  "cb_approval",
+  "rejection_reason",
+  "cancellation_reason",
+  "remarks"
+ ],
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "module": "thinkNXG Rental",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "creation": "2026-12-03 09:00:00.000000",
+ "modified": "2026-12-03 09:00:00.000000",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "actions": []
+}
