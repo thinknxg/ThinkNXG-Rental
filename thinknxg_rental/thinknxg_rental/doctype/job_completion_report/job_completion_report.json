@@ -11,6 +11,8 @@
   "customer",
   "customer_name",
   "rental_site",
+  "project",
+  "amendment",
   "cb_140",
   "status",
   "job_type",
@@ -319,6 +321,21 @@
    "options": "JCR Return",
    "read_only": 1,
    "hidden": 1
+  },
+  {
+   "fieldname": "project",
+   "label": "Project",
+   "fieldtype": "Link",
+   "options": "Project",
+   "fetch_from": "hire_order_contract.project",
+   "read_only": 1
+  },
+  {
+   "fieldname": "amendment",
+   "label": "Approved Amendment",
+   "fieldtype": "Link",
+   "options": "Hire Order Contract Amendment",
+   "description": "Optional: take only the job lines this amendment changed or added."
   }
  ],
  "links": [
@@ -331,7 +348,7 @@
    "link_fieldname": "nxg_jcr"
   }
  ],
- "modified": "2026-10-22 18:34:44.859704",
+ "modified": "2026-12-03 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "thinkNXG Rental",
  "name": "Job Completion Report",

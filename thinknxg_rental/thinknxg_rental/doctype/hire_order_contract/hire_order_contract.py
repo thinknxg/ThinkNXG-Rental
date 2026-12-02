@@ -4,7 +4,7 @@ from frappe.model.document import Document
 
 from frappe.utils import add_days, cint, flt, getdate, nowdate
 
-from thinknxg_rental.services import damage_charges
+from thinknxg_rental.services import damage_charges, hoc_revisions
 from thinknxg_rental.services.warehouses import available_own_qty, default_own_warehouse
 from thinknxg_rental.events.job_type import get_job_type_items
 from thinknxg_rental.services.utils import get_contract_for_source, get_settings
@@ -177,31 +177,37 @@ def make_reservation(source_name: str, target_doc=None):
 	return target
 
 
-def get_open_job_lines(doc):
-	"""Job lines of a Hire Order Contract that still have jobs without a JCR."""
+def get_open_job_lines(doc, amendment=None, as_of=None):
+	"""Job lines of a Hire Order Contract that still have jobs without a JCR, with the terms of the revision in force
+	(`as_of`, default today). `amendment` keeps only the lines that amendment changed or added."""
 	from thinknxg_rental.thinknxg_rental.doctype.job_completion_report.job_completion_report import get_reported_qty, get_returned_qty_by_line, remaining_jobs
 
 	# counted from the submitted JCRs themselves, never from a stored counter (a duplicated or
 	# amended contract would otherwise inherit the old one)
 	reported = get_reported_qty(doc.name)
 	returned = get_returned_qty_by_line(doc.name)
+	touched = None
+	if amendment:
+		touched = set(frappe.get_all("HOC Amendment Job Line", filters={"parent": amendment, "parenttype": "Hire Order Contract Amendment"}, pluck="hoc_line"))
 	return [
 		frappe._dict(
 			idx=d.idx, name=d.name, job_type=d.job_type, job_type_name=d.job_type_name, location=d.location, qty=flt(d.qty),
 			remaining=remaining_jobs(d, reported, returned), included_days=cint(d.included_days), nxg_duration=cint(d.nxg_duration),
 			contract_rate=flt(d.contract_rate), excess_rate_basis=d.excess_rate_basis, excess_rate=flt(d.excess_rate),
+			contract_charge_billing=d.contract_charge_billing, amendment=d.amendment, hoc_amendment_line=d.hoc_amendment_line, revision_no=d.revision_no,
 		)
-		for d in doc.items
-		if remaining_jobs(d, reported, returned) > 1e-6
+		for d in hoc_revisions.effective_items(doc, as_of)
+		if remaining_jobs(d, reported, returned) > 1e-6 and (touched is None or d.name in touched)
 	]
 
 
 @frappe.whitelist()
-def get_job_lines(hire_order_contract: str):
-	"""For the JCR form: every job line with jobs still to report, and the contract's billing choice."""
+def get_job_lines(hire_order_contract: str, amendment: str | None = None):
+	"""For the JCR form: every job line with jobs still to report (terms of the revision in force; only the lines of
+	`amendment` when given), and the contract's billing choice."""
 	doc = _source(hire_order_contract)
 	return {
-		"lines": get_open_job_lines(doc),
+		"lines": get_open_job_lines(doc, amendment=amendment),
 		"contract_charge_billing": doc.contract_charge_billing,
 		"company": doc.company,
 		"rental_contract": get_contract_for_source("Hire Order Contract", doc.name),
@@ -214,10 +220,12 @@ def make_jcr(source_name: str, target_doc=None, args=None):
     (the portal asks which one when the contract has several); without it the JCR takes every job line
     still to report. Each child row can later carry its own erection/dismantle date."""
     source = _source(source_name)
-    lines = get_open_job_lines(source)
+    args = frappe.parse_json(args) if isinstance(args, str) else args or {}
+    lines = get_open_job_lines(source, amendment=args.get("amendment"))
     if not lines:
-        frappe.throw(_("Every job on this contract already has a Job Completion Report"))
-    contract_item = (frappe.parse_json(args) if isinstance(args, str) else args or {}).get("contract_item")
+        frappe.throw(_("Every job on this contract already has a Job Completion Report") if not args.get("amendment")
+            else _("Amendment {0} has no job line with jobs still to report").format(args.get("amendment")))
+    contract_item = args.get("contract_item")
     if contract_item:
         if not any(d.name == contract_item for d in source.items):
             frappe.throw(_("Job line {0} is not on Hire Order Contract {1}").format(contract_item, source.name))
@@ -225,13 +233,14 @@ def make_jcr(source_name: str, target_doc=None, args=None):
         if not lines:
             frappe.throw(_("Every job of that job line on {0} already has a Job Completion Report").format(source.name))
     target = frappe.new_doc("Job Completion Report")
-    target.update({"company":source.company,"hire_order_contract":source.name,"rental_contract":get_contract_for_source("Hire Order Contract",source.name),"customer":source.customer,"rental_site":source.rental_site})
+    target.update({"company":source.company,"hire_order_contract":source.name,"rental_contract":get_contract_for_source("Hire Order Contract",source.name),"customer":source.customer,"rental_site":source.rental_site,"amendment":args.get("amendment")})
     for line in lines:
         target.append("job_lines",{
-            "contract_item":line.name,"job_type":line.job_type,"job_type_name":line.job_type_name,"location":line.location,
+            "contract_item":line.name,"amendment":line.amendment,"hoc_amendment_line":line.hoc_amendment_line,"revision_no":line.revision_no,
+            "job_type":line.job_type,"job_type_name":line.job_type_name,"location":line.location,
             "job_qty":None,"nxg_contract_qty":line.get("qty"),"erection_date":None,"included_days":line.included_days,"nxg_duration":line.nxg_duration,
             "contract_end_date":None,"contract_rate":line.contract_rate,
-            "contract_charge_billing":source.contract_charge_billing,"excess_rate_basis":line.excess_rate_basis,
+            "contract_charge_billing":line.contract_charge_billing,"excess_rate_basis":line.excess_rate_basis,
             "excess_rate":line.excess_rate,"status":"Draft"
         })
     return target

@@ -37,6 +37,10 @@ frappe.ui.form.on("Hire Order Contract", {
 		if (frm.doc.status === "Open") create("Rental Contract", "make_rental_contract");
 		create("Material Reservation", "make_reservation");
 		frm.add_custom_button(__("Job Completion Report (JCR)"), () => frm.trigger("make_jcr"), __("Create"));
+		// a controlled change to the signed contract: revisions, approved before they apply
+		frm.add_custom_button(__("Contract Amendment"), () => frappe.model.open_mapped_doc({
+			method: "thinknxg_rental.thinknxg_rental.doctype.hire_order_contract_amendment.hire_order_contract_amendment.make_amendment", frm }), __("Create"));
+		frm.add_custom_button(__("Amendments"), () => frappe.set_route("List", "Hire Order Contract Amendment", { hire_order_contract: frm.doc.name }), __("View"));
 		// contract and excess charge per job line, up to the chosen date (month end unless changed)
 		frm.add_custom_button(__("Pro Forma Invoice"), () => frappe.prompt(
 			{ fieldname: "bill_upto", fieldtype: "Date", label: __("Bill Up To"), reqd: 1, default: frappe.datetime.month_end(),

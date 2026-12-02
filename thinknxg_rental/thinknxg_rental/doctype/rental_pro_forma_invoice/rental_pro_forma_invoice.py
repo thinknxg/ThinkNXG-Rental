@@ -22,7 +22,7 @@ from frappe.model.document import Document
 from frappe.model.naming import make_autoname
 from frappe.utils import add_days, cint, date_diff, flt, formatdate, get_last_day, getdate, money_in_words, now_datetime, nowdate
 
-from thinknxg_rental.services import vat
+from thinknxg_rental.services import hoc_revisions, vat
 from thinknxg_rental.services.utils import BASIS_FACTOR, BASIS_UOM, as_system, billable_units, get_rental_rate, get_settings, require_setting
 
 DOCTYPE = "Rental Pro Forma Invoice"
@@ -734,7 +734,7 @@ def contract_lines(hoc, upto):
 				rows.append(excess_row(line, ref, jobs, start, end, jcr.name, line.name, line.contract_item))
 	# jobs not yet on a Job Completion Report: the contract charge they will carry, from the required date
 	reported, returned = jcrmod.get_reported_qty_by_line(hoc.name), jcrmod.get_returned_qty_by_line(hoc.name)
-	for item in hoc.items:
+	for item in hoc_revisions.effective_items(hoc):  # the revision in force, not the contract as first signed
 		remaining = jcrmod.remaining_jobs(item, reported, returned)
 		if remaining <= EPS:
 			continue

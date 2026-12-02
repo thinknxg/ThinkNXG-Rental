@@ -3,7 +3,19 @@ const JCR_HOC = "thinknxg_rental.thinknxg_rental.doctype.hire_order_contract.hir
 frappe.ui.form.on("Job Completion Report", {
     setup(frm) {
         frm.set_query("hire_order_contract", () => ({ filters: { docstatus: 1 } }));
+        frm.set_query("amendment", () => ({ filters: { hire_order_contract: frm.doc.hire_order_contract, docstatus: 1, status: ["in", ["Effective", "Superseded"]] } }));
+        frm.set_query("hoc_amendment_line", "job_lines", (doc, cdt, cdn) => ({
+            query: "thinknxg_rental.thinknxg_rental.doctype.hire_order_contract_amendment.hire_order_contract_amendment.revision_query",
+            filters: { hoc_line: locals[cdt][cdn].contract_item },
+        }));
         frm.set_query("rental_contract", () => ({ filters: { contract_type: "Job Type Contract", docstatus: 1 } }));
+    },
+    amendment(frm) {
+        // choosing an amendment narrows the report to the job lines it changed or added
+        if (frm.doc.docstatus !== 0 || !frm.doc.hire_order_contract) return;
+        frm.clear_table("job_lines");
+        frm.refresh_field("job_lines");
+        frm.trigger("load_job_lines");
     },
 
     onload(frm) {
@@ -49,7 +61,7 @@ frappe.ui.form.on("Job Completion Report", {
 
         const r = await frappe.call({
             method: JCR_HOC + "get_job_lines",
-            args: { hire_order_contract: frm.doc.hire_order_contract }
+            args: { hire_order_contract: frm.doc.hire_order_contract, amendment: frm.doc.amendment || null }
         });
         const m = r.message || {};
         const lines = m.lines || [];
@@ -68,7 +80,10 @@ frappe.ui.form.on("Job Completion Report", {
                 row.included_days = l.included_days;
                 row.nxg_duration = l.nxg_duration;
                 row.contract_rate = l.contract_rate;
-                row.contract_charge_billing = m.contract_charge_billing;
+                row.amendment = l.amendment;
+                row.hoc_amendment_line = l.hoc_amendment_line;
+                row.revision_no = l.revision_no;
+                row.contract_charge_billing = l.contract_charge_billing || m.contract_charge_billing;
                 row.excess_rate_basis = l.excess_rate_basis;
                 row.excess_rate = l.excess_rate;
                 row.status = "Draft";
@@ -202,6 +217,11 @@ frappe.ui.form.on("Job Completion Report Line", {
         if (frm.doc.docstatus!==0) return;
         const row = locals[cdt][cdn];
         if (!row.contract_item || !flt(row.nxg_rotations_done)) return;
+        if (flt(row.nxg_contract_qty)) {  // the quantity in force (an amendment may have changed it)
+            nxg_syncing = true;
+            frappe.model.set_value(cdt, cdn, "job_qty", flt(row.nxg_contract_qty) * flt(row.nxg_rotations_done)).then(() => { nxg_syncing = false; });
+            return;
+        }
         frappe.call({
             method: "frappe.client.get_value",
             args: { doctype: "Hire Order Contract Item", filters: { name: row.contract_item }, fieldname: "qty", parent: "Hire Order Contract" },
@@ -415,7 +435,7 @@ function nxg_add_job_line(frm) {
     }
     frappe.call({
         method: "thinknxg_rental.thinknxg_rental.doctype.hire_order_contract.hire_order_contract.get_job_lines",
-        args: { hire_order_contract: frm.doc.hire_order_contract },
+        args: { hire_order_contract: frm.doc.hire_order_contract, amendment: frm.doc.amendment || null },
     }).then((r) => {
         const m = r.message || {};
         const lines = (m.lines || [])
@@ -452,7 +472,10 @@ function nxg_add_job_line(frm) {
                 row.included_days = l.included_days;
                 row.nxg_duration = l.nxg_duration;
                 row.contract_rate = l.contract_rate;
-                row.contract_charge_billing = m.contract_charge_billing;
+                row.amendment = l.amendment;
+                row.hoc_amendment_line = l.hoc_amendment_line;
+                row.revision_no = l.revision_no;
+                row.contract_charge_billing = l.contract_charge_billing || m.contract_charge_billing;
                 row.excess_rate_basis = l.excess_rate_basis;
                 row.excess_rate = l.excess_rate;
                 row.status = "Draft";

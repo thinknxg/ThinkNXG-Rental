@@ -253,6 +253,10 @@
   {
    "link_doctype": "JCR Billing Schedule",
    "link_fieldname": "hire_order_contract"
+  },
+  {
+   "link_doctype": "Hire Order Contract Amendment",
+   "link_fieldname": "hire_order_contract"
   }
  ],
  "modified": "2026-10-25 16:00:00.000000",

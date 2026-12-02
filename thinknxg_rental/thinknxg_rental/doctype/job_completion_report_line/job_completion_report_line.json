@@ -5,6 +5,9 @@
  "engine": "InnoDB",
  "field_order": [
   "contract_item",
+  "amendment",
+  "hoc_amendment_line",
+  "revision_no",
   "job_type",
   "job_type_name",
   "description",
@@ -230,10 +233,33 @@
    "in_list_view": 1,
    "columns": 1,
    "description": "Rotations still to do after this row."
+  },
+  {
+   "fieldname": "amendment",
+   "label": "Amendment",
+   "fieldtype": "Link",
+   "options": "Hire Order Contract Amendment",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "hoc_amendment_line",
+   "label": "Contract Revision",
+   "fieldtype": "Link",
+   "options": "HOC Amendment Job Line",
+   "no_copy": 1,
+   "description": "Empty = the revision in force on the erection date. Pick one to use a specific approved revision."
+  },
+  {
+   "fieldname": "revision_no",
+   "label": "Revision No.",
+   "fieldtype": "Int",
+   "read_only": 1,
+   "no_copy": 1
   }
  ],
  "links": [],
- "modified": "2026-10-22 18:48:39.132938",
+ "modified": "2026-12-03 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "thinkNXG Rental",
  "name": "Job Completion Report Line",

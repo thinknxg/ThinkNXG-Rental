@@ -3,7 +3,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, date_diff, flt, getdate, nowdate
 
-from thinknxg_rental.services import jcr_billing
+from thinknxg_rental.services import hoc_revisions, jcr_billing
 from thinknxg_rental.services.utils import get_contract_for_source
 
 
@@ -19,6 +19,7 @@ class JobCompletionReport(Document):
             frappe.throw(_("Hire Order Contract {0} is not submitted").format(hoc.name))
         self.company = self.company or hoc.company
         self.rental_contract = self.rental_contract or get_contract_for_source("Hire Order Contract", hoc.name)
+        self.validate_amendment(hoc)
         if not self.job_lines:
             self.populate_job_lines(hoc)
         self.validate_lines(hoc)
@@ -35,9 +36,18 @@ class JobCompletionReport(Document):
         if not self.hire_order_contract and self.get("job_lines"):
             self.hire_order_contract = None
 
+    def validate_amendment(self, hoc):
+        if not self.get("amendment"):
+            return
+        a = frappe.db.get_value("Hire Order Contract Amendment", self.amendment, ["hire_order_contract", "docstatus", "status"], as_dict=True)
+        if not a or a.hire_order_contract != hoc.name:
+            frappe.throw(_("Amendment {0} is not an amendment of {1}").format(self.amendment, hoc.name))
+        if a.docstatus != 1 or a.status not in hoc_revisions.IN_FORCE:
+            frappe.throw(_("Amendment {0} is {1}. Only an approved amendment that has taken effect can be used").format(self.amendment, a.status))
+
     def populate_job_lines(self, hoc):
         from thinknxg_rental.thinknxg_rental.doctype.hire_order_contract.hire_order_contract import get_open_job_lines
-        lines = get_open_job_lines(hoc)
+        lines = get_open_job_lines(hoc, amendment=self.get("amendment"))
         self.set("job_lines", [])
         for line in lines:
             self.append("job_lines", self.line_values(line))
@@ -46,6 +56,9 @@ class JobCompletionReport(Document):
         erection = default_erection  # blank unless a date is passed in; the user enters the real erection date
         return {
             "contract_item": line.name,
+            "amendment": line.get("amendment"),
+            "hoc_amendment_line": line.get("hoc_amendment_line"),
+            "revision_no": line.get("revision_no"),
             "job_type": line.job_type,
             "job_type_name": line.job_type_name,
             "location": line.location,
@@ -74,7 +87,7 @@ class JobCompletionReport(Document):
         for row in self.job_lines:
             if not row.contract_item or row.contract_item not in contract_lines:
                 frappe.throw(_("Row {0}: select a valid Hire Order Contract job line").format(row.idx))
-            src = contract_lines[row.contract_item]
+            src = self.terms_for(row, contract_lines[row.contract_item], hoc)
             n_rot = flt(row.get("nxg_rotations_done"))
             if n_rot < 0:
                 frappe.throw(_("Row {0}: Rotations Done cannot be negative").format(row.idx))
@@ -109,7 +122,7 @@ class JobCompletionReport(Document):
             row.contract_rate = flt(src.contract_rate)
             row.excess_rate_basis = src.excess_rate_basis
             row.excess_rate = flt(src.excess_rate)
-            row.contract_charge_billing = hoc.contract_charge_billing
+            row.contract_charge_billing = src.contract_charge_billing
             if not row.erection_date:
                 frappe.throw(_("Row {0} ({1}): enter the Erection Date, or remove the row if this job line is not part of this JCR").format(row.idx, line_label(src)))
             row.contract_end_date = jcr_billing.get_contract_end(row.erection_date, row.included_days)
@@ -120,6 +133,23 @@ class JobCompletionReport(Document):
             row.excess_days = max(date_diff(upto, row.contract_end_date), 0)
             row.nxg_balance_qty, row.nxg_balance_rotation = line_balances(src.qty, src.nxg_duration, reported_run.get(src.name), row.job_qty)
             reported_run[src.name] = flt(reported_run.get(src.name)) + flt(row.job_qty)
+
+    def terms_for(self, row, item, hoc):
+        """The contract line's terms for this row, and the revision they come from, stored on the row. A draft takes the revision
+        in force on the erection date (or the one picked); a submitted report keeps the revision it was made with."""
+        as_of = getdate(row.erection_date) if row.erection_date else getdate(nowdate())
+        if self.docstatus == 1 and row.get("revision_no") is None:  # made before revisions existed: the line as contracted
+            t = hoc_revisions.terms(item, as_of, hoc.contract_charge_billing, revision="")
+        elif self.docstatus == 1:
+            t = hoc_revisions.terms(item, as_of, hoc.contract_charge_billing, revision=row.get("hoc_amendment_line") or "")
+        else:
+            t = hoc_revisions.pick_revision(item, row.get("hoc_amendment_line"), as_of)
+            if not t.available:
+                frappe.throw(_("Row {0}: {1} is not part of the contract on {2}").format(row.idx, line_label(item), frappe.format(as_of, {"fieldtype": "Date"})))
+            if t.cancelled:
+                frappe.throw(_("Row {0}: {1} is cancelled from revision {2} of {3}").format(row.idx, line_label(item), t.revision_no, t.amendment))
+        row.revision_no, row.hoc_amendment_line, row.amendment = t.revision_no, t.hoc_amendment_line, t.amendment
+        return t
 
     def sync_legacy_fields(self):
         """Keep old fields populated from the first row for compatibility with old reports/integrations."""
@@ -187,7 +217,7 @@ class JobCompletionReport(Document):
         reported=get_reported_qty_by_line(hoc.name)
         returned=get_returned_qty_by_line(hoc.name)
         for d in hoc.items:
-            balance,rotation,rotations=rotation_state(d,reported,returned)
+            balance,rotation,rotations=rotation_state(hoc_revisions.terms(d,None,hoc.contract_charge_billing),reported,returned)
             d.db_set({"jcr_qty":flt(reported.get(d.name)),"balance_qty":balance,"rotation_no":rotation},update_modified=False)
 
     @frappe.whitelist()
@@ -273,6 +303,8 @@ def rotation_state(item, reported, returned):
 
 
 def remaining_jobs(item, reported, returned):
+    if item.get("cancelled") or item.get("available") is False:  # cancelled by an amendment, or not yet added
+        return 0
     return rotation_state(item, reported, returned)[0]
 
 
@@ -297,9 +329,9 @@ def line_balances(qty, rotations, done_other, job_qty):
 @frappe.whitelist()
 def get_line_balance(hire_order_contract, contract_item, job_qty=0, exclude=None, prior_qty=0):
     frappe.has_permission("Job Completion Report", "read", throw=True)
-    src = frappe.db.get_value("Hire Order Contract Item", contract_item, ["qty", "nxg_duration"], as_dict=True)
-    if not src:
+    if not frappe.db.exists("Hire Order Contract Item", contract_item):
         return {"balance_qty": 0, "balance_rotation": 0}
+    src = hoc_revisions.terms(frappe.get_doc("Hire Order Contract Item", contract_item))
     reported = get_reported_qty_by_line(hire_order_contract, exclude=exclude)
     # prior_qty: same job line on rows above this one in the JCR being edited
     bq, br = line_balances(src.qty, src.nxg_duration, flt(reported.get(contract_item)) + flt(prior_qty), job_qty)
