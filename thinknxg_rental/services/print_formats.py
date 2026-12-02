@@ -7,6 +7,8 @@ Edit the files, not the Print Format in the desk: the next migrate overwrites it
 import frappe
 
 FORMATS = (
+    {"name": "Hire Order Prints", "doc_type": "Hire Order", "file": "hire_order_prints", "default": 1},
+    {"name": "Hire Order Contract Prints", "doc_type": "Hire Order Contract", "file": "hire_order_contract_prints", "default": 1},
     {"name": "Hire Order Contract", "doc_type": "Hire Order Contract", "file": "hire_order_contract"},
     {"name": "Rental Pro Forma Invoice", "doc_type": "Rental Pro Forma Invoice", "file": "rental_pro_forma_invoice", "default": 1},
     {"name": "Rental Contract Payment Receipt", "doc_type": "Rental Contract Payment", "file": "rental_contract_payment", "default": 1},

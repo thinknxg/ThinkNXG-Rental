@@ -1,0 +1,51 @@
+.ho { padding-right: 1px; font-family: Arial, Helvetica, sans-serif; font-size: 9pt; color: #000; line-height: 1.35; }
+.ho table { width: 100%; border-collapse: collapse; }
+.ho td, .ho th { vertical-align: top; }
+
+/* title bar */
+.ho-title { border: 1px solid #000; border-bottom: 0; text-align: center; font-size: 13pt; font-weight: 700; padding: 3px 0; }
+
+/* customer / contract details */
+.ho-info { border: 1px solid #000; }
+.ho-info > tbody > tr > td, .ho-info > tr > td { padding: 4px 6px; }
+.ho-info-left { width: 62%; border-right: 1px solid #000; }
+.ho-kv td { padding: 1px 0; }
+.ho-kv td:first-child { width: 26%; white-space: nowrap; }
+.ho-info-right .ho-kv td:first-child { width: 40%; }
+.ho-project { border: 1px solid #000; border-top: 0; }
+.ho-project td { padding: 3px 6px; }
+.ho-project td.k { width: 10%; }
+.ho-intro { border: 1px solid #000; border-top: 0; padding: 6px 6px 8px; }
+.ho-intro p { margin: 0 0 6px; }
+.ho-intro p:last-child { margin: 0; }
+
+/* items */
+.ho-items { table-layout: fixed; border: 1px solid #000; border-top: 0; }
+.ho-items th { border: 1px solid #000; padding: 4px 3px; text-align: center; font-weight: 700; }
+.ho-items td { border-left: 1px solid #000; border-right: 1px solid #000; padding: 3px 4px; word-wrap: break-word; }
+.ho-items tbody tr { page-break-inside: avoid; }
+.ho-items td.c { text-align: center; }
+.ho-items td.r { text-align: right; }
+.ho-items td.d { text-align: left; }
+.ho-items tr.ho-fill td { padding: 0; }
+
+/* totals */
+.ho-totals { border: 1px solid #000; border-top: 1px solid #000; page-break-inside: avoid; }
+.ho-totals td { border: 1px solid #000; padding: 4px 6px; }
+.ho-totals td.words { width: 66%; vertical-align: middle; }
+.ho-totals td.k { width: 18%; font-weight: 700; }
+.ho-totals td.v { width: 16%; text-align: right; font-weight: 700; }
+
+/* signatures */
+.ho-sign { margin-top: 26px; display: table; width: 100%; page-break-inside: avoid; }
+.ho-sign-box { display: table-cell; width: 50%; padding: 0 10px 0 0; }
+.ho-sign-title { font-weight: 700; }
+.ho-sign-line { margin-top: 38px; border-top: 1px solid #000; width: 70%; padding-top: 2px; }
+
+/* terms: always on a new page */
+.ho-terms { page-break-before: always; padding-top: 4px; }
+.ho-terms-title { font-weight: 700; margin-bottom: 4px; }
+.ho-terms-sub { margin: 8px 0 3px; }
+.ho-terms-body { margin: 0; padding-left: 22px; }
+.ho-terms-body li { margin-bottom: 5px; padding-left: 2px; }
+.ho-closing { margin-top: 14px; }

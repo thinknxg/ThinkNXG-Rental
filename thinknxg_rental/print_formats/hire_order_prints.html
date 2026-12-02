@@ -1,0 +1,140 @@
+{#- Hire Order Prints. Same look as Hire Order Contract Prints. The logo and address bar come from the Letter Head (set it on the print). -#}
+{%- macro money(v) -%}{{ frappe.utils.fmt_money(v or 0, 2) }}{%- endmacro -%}
+{%- set company = frappe.db.get_value("Company", doc.company, ["default_currency", "tax_id"], as_dict=True) or {} -%}
+{%- set cur = company.default_currency or "" -%}
+{%- set cust = frappe.db.get_value("Customer", doc.customer, ["primary_address", "customer_primary_contact", "mobile_no", "tax_id"], as_dict=True) or {} -%}
+{%- set attn = "" -%}
+{%- if cust.customer_primary_contact -%}
+  {%- set contact = frappe.db.get_value("Contact", cust.customer_primary_contact, ["first_name", "last_name"], as_dict=True) or {} -%}
+  {%- set attn = ((contact.first_name or "") ~ " " ~ (contact.last_name or "")) | trim -%}
+{%- endif -%}
+{%- set project_name = (frappe.db.get_value("Project", doc.project, "project_name") if doc.project else "") or doc.project or "" -%}
+{%- set subject = doc.items | map(attribute="item_name") | select | unique | join(" / ") -%}
+{%- set per = {"Daily": "Day", "Weekly": "Week", "Monthly": "Month"} -%}
+{%- set ns = namespace(amount=0, deposit=0) -%}
+{%- for row in doc.items -%}
+  {%- set ns.amount = ns.amount + (row.estimated_amount or 0) -%}
+  {%- set ns.deposit = ns.deposit + (row.security_deposit or 0) -%}
+{%- endfor -%}
+{%- set amount = doc.estimated_amount or ns.amount -%}
+{%- set deposit = doc.total_security_deposit or ns.deposit -%}
+
+<div class="ho">
+
+  <div class="ho-title">HIRE ORDER</div>
+
+  <table class="ho-info">
+    <tr>
+      <td class="ho-info-left">
+        <table class="ho-kv">
+          <tr><td>Name</td><td>: {{ doc.customer_name or doc.customer }}</td></tr>
+          <tr><td>Address</td><td>: {{ (cust.primary_address or "") | replace("<br>", ", ") | replace("<br/>", ", ") | replace("\n", ", ") | striptags | trim(", ") }}</td></tr>
+          <tr><td>Tel</td><td>: {{ cust.mobile_no or "" }}</td></tr>
+          <tr><td>Attn.</td><td>: {{ attn }}</td></tr>
+          <tr><td>TRN</td><td>: {{ cust.tax_id or "" }}</td></tr>
+        </table>
+      </td>
+      <td class="ho-info-right">
+        <table class="ho-kv">
+          <tr><td>Order No</td><td>: {{ doc.name }}</td></tr>
+          <tr><td>Order Date</td><td>: {{ frappe.utils.formatdate(doc.order_date, "dd/mm/yyyy") if doc.order_date else "" }}</td></tr>
+          <tr><td>Quotation</td><td>: {{ doc.quotation or "" }}</td></tr>
+          <tr><td>Revision of</td><td>: {{ doc.amended_from or "" }}</td></tr>
+          <tr><td>Currency</td><td>: {{ cur }}</td></tr>
+          <tr><td>TRN</td><td>: {{ company.tax_id or "" }}</td></tr>
+          {%- if doc.customer_reference %}
+          <tr><td>Customer Ref.</td><td>: {{ doc.customer_reference }}</td></tr>
+          {%- endif %}
+          {%- if doc.required_from %}
+          <tr><td>Required From</td><td>: {{ frappe.utils.formatdate(doc.required_from, "dd/mm/yyyy") }}</td></tr>
+          {%- endif %}
+          {%- if doc.expected_return_date %}
+          <tr><td>Expected Return</td><td>: {{ frappe.utils.formatdate(doc.expected_return_date, "dd/mm/yyyy") }}</td></tr>
+          {%- endif %}
+        </table>
+      </td>
+    </tr>
+  </table>
+
+  <table class="ho-project">
+    <tr><td class="k">Project</td><td>: {{ project_name }}{% if doc.rental_site %} @ {{ doc.rental_site }}{% endif %}</td></tr>
+    <tr><td class="k">Subject</td><td>: {{ subject }}</td></tr>
+  </table>
+
+  <div class="ho-intro">
+    <p>Dear Sir / Madam,</p>
+    <p>Thank you for your enquiry. With reference to the above mentioned project, we confirm the hire of the material listed below on the terms given.</p>
+  </div>
+
+  <table class="ho-items">
+    <colgroup>
+      <col style="width:5%"><col style="width:33%"><col style="width:8%"><col style="width:7%">
+      <col style="width:11%"><col style="width:8%"><col style="width:12%"><col style="width:16%">
+    </colgroup>
+    <thead>
+      <tr>
+        <th>No</th><th>Description</th><th>Qty</th><th>Unit</th>
+        <th>Rate</th><th>Per</th><th>Hire Days</th><th>Amount ({{ cur }})</th>
+      </tr>
+    </thead>
+    <tbody>
+      {%- for row in doc.items %}
+      <tr>
+        <td class="c">{{ loop.index }}</td>
+        <td class="d"><b>{{ row.item_name or row.item_code }}</b>{% if row.item_name and row.item_name != row.item_code %}<br>{{ row.item_code }}{% endif %}</td>
+        <td class="c">{{ "%g" | format(row.qty or 0) }}</td>
+        <td class="c">{{ row.uom or "" }}</td>
+        <td class="r">{{ money(row.rate) }}</td>
+        <td class="c">{{ per.get(row.rate_basis or doc.rate_basis, row.rate_basis or doc.rate_basis or "") }}</td>
+        <td class="c">{{ row.expected_hire_days or doc.expected_hire_days or "" }}</td>
+        <td class="r">{{ money(row.estimated_amount) }}</td>
+      </tr>
+      {%- endfor %}
+      {%- if doc.remarks %}
+      <tr><td></td><td class="d"><b>Note:</b> {{ doc.remarks }}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      {%- endif %}
+      <tr class="ho-fill" style="height: {{ [70 - ((doc.items | length) * 9), 4] | max }}mm"><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    </tbody>
+  </table>
+
+  <table class="ho-totals">
+    <tr>
+      <td class="words" rowspan="{{ 2 + (1 if deposit else 0) }}">
+        <b>{{ frappe.utils.in_words(amount, cur) | upper }}</b>
+      </td>
+      <td class="k">Estimated Hire</td><td class="v">{{ money(amount) }}</td>
+    </tr>
+    {%- if deposit %}
+    <tr><td class="k">Security Deposit</td><td class="v">{{ money(deposit) }}</td></tr>
+    {%- endif %}
+    <tr><td class="k">Total Qty</td><td class="v">{{ "%g" | format(doc.total_qty or 0) }}</td></tr>
+  </table>
+
+  <div class="ho-terms">
+    <div class="ho-terms-title">Terms and Conditions</div>
+    {%- if doc.terms %}
+    <div class="ho-terms-body">{{ doc.terms | safe }}</div>
+    {%- else %}
+    <ol class="ho-terms-body">
+      <li>All prices are net, in {{ cur }} and exclude VAT.</li>
+      <li>The hire amount shown is an estimate for the expected hire days. The final charge follows the material delivered and returned.</li>
+      <li>Hire starts on the date of delivery from the yard and ends on the date of return to the yard.</li>
+      <li>The material remains the property of M/s {{ doc.company }} at all times. The customer keeps it safe while in their custody.</li>
+      <li>Delivery tickets signed by the customer's representative form the basis of any claim.</li>
+      <li>Lost or damaged material is chargeable as per the agreed charges.</li>
+    </ol>
+    {%- endif %}
+    <p class="ho-closing">For {{ doc.company }}</p>
+    <div class="ho-sign">
+      <div class="ho-sign-box">
+        <div class="ho-sign-title">Customer Acceptance</div>
+        <div class="ho-sign-line">Signature &amp; Stamp</div>
+      </div>
+      <div class="ho-sign-box">
+        <div class="ho-sign-title">For {{ doc.company }}</div>
+        <div class="ho-sign-line">Authorised Signatory</div>
+      </div>
+    </div>
+  </div>
+
+</div>
