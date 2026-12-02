@@ -177,7 +177,7 @@ def make_reservation(source_name: str, target_doc=None):
 	return target
 
 
-def get_open_job_lines(doc):
+def get_open_job_lines(doc, all_lines=False):
 	"""Job lines of a Hire Order Contract that still have jobs without a JCR, on today's approved terms (original lines and the
 	lines of approved amendments)."""
 	from thinknxg_rental.services import hoc_revisions
@@ -190,7 +190,7 @@ def get_open_job_lines(doc):
 	out = []
 	for idx, d in enumerate(hoc_revisions.resolve(doc).values(), 1):
 		remaining = remaining_jobs(d, reported, returned)
-		if d.cancelled or remaining <= 1e-6:
+		if d.cancelled or (not all_lines and remaining <= 1e-6):
 			continue
 		out.append(frappe._dict(
 			idx=idx, name=d.key, job_type=d.job_type, job_type_name=d.job_type_name, location=d.location, qty=flt(d.qty),
@@ -222,6 +222,9 @@ def make_jcr(source_name: str, target_doc=None, args=None):
     source = _source(source_name)
     lines = get_open_job_lines(source)
     if not lines:
+        # work cannot stop while the client's amendment is pending: a fully reported contract still takes a JCR
+        lines = get_open_job_lines(source, all_lines=True)
+    if not lines:
         frappe.throw(_("Every job on this contract already has a Job Completion Report"))
     contract_item = (frappe.parse_json(args) if isinstance(args, str) else args or {}).get("contract_item")
     if contract_item:
@@ -229,7 +232,7 @@ def make_jcr(source_name: str, target_doc=None, args=None):
 
         if contract_item not in hoc_revisions.resolve(source):
             frappe.throw(_("Job line {0} is not on Hire Order Contract {1}").format(contract_item, source.name))
-        lines = [l for l in lines if l.name == contract_item]
+        lines = [l for l in get_open_job_lines(source, all_lines=True) if l.name == contract_item]
         if not lines:
             frappe.throw(_("Every job of that job line on {0} already has a Job Completion Report").format(source.name))
     target = frappe.new_doc("Job Completion Report")
