@@ -99,7 +99,11 @@ class JobCompletionReport(Document):
             else:
                 row.nxg_rotation = current_rotation
             if flt(row.job_qty) > remaining + 1e-6:
-                frappe.throw(_("Row {0} ({1}): only {2} jobs remain to report on {3}").format(row.idx, line_label(src), f"{flt(max(remaining, 0), 3):g}", hoc.name))
+                # Work cannot stop while the client's amendment is pending: allow the JCR (and its invoice) but warn.
+                frappe.msgprint(
+                    _("Row {0} ({1}): {2} is more than the {3} still open on {4}. It is saved as above the contract quantity; get the contract amended.").format(
+                        row.idx, line_label(src), f"{flt(row.job_qty):g}", f"{flt(max(remaining, 0), 3):g}", hoc.name),
+                    title=_("Above contract quantity"), indicator="orange")
             row.job_type = src.job_type
             row.job_type_name = src.job_type_name
             row.location = row.location or src.location
