@@ -12,6 +12,14 @@
   "nxg_contract_qty",
   "job_qty",
   "nxg_balance_qty",
+  "hoc_amendment",
+  "amendment_line",
+  "revision_no",
+  "original_qty",
+  "previously_completed_qty",
+  "total_completed_qty",
+  "additional_charges",
+  "supporting_documents",
   "nxg_rotations_completed",
   "nxg_rotations_done",
   "nxg_balance_rotation",
@@ -230,6 +238,63 @@
    "in_list_view": 1,
    "columns": 1,
    "description": "Rotations still to do after this row."
+  },
+  {
+   "fieldname": "hoc_amendment",
+   "fieldtype": "Link",
+   "label": "HOC Amendment",
+   "options": "Hire Order Contract Amendment",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 0,
+   "description": "Blank: the original contract terms."
+  },
+  {
+   "fieldname": "amendment_line",
+   "fieldtype": "Data",
+   "label": "Amendment Line",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "revision_no",
+   "fieldtype": "Int",
+   "label": "Revision No.",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "original_qty",
+   "fieldtype": "Float",
+   "label": "Original Contract Qty",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "previously_completed_qty",
+   "fieldtype": "Float",
+   "label": "Previously Completed Qty",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "total_completed_qty",
+   "fieldtype": "Float",
+   "label": "Total Completed Qty",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "additional_charges",
+   "fieldtype": "Currency",
+   "label": "Additional Charges",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "supporting_documents",
+   "fieldtype": "Attach",
+   "label": "Supporting Documents"
   }
  ],
  "links": [],

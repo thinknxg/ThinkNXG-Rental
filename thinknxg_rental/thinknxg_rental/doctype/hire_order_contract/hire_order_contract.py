@@ -178,22 +178,28 @@ def make_reservation(source_name: str, target_doc=None):
 
 
 def get_open_job_lines(doc):
-	"""Job lines of a Hire Order Contract that still have jobs without a JCR."""
+	"""Job lines of a Hire Order Contract that still have jobs without a JCR, on today's approved terms (original lines and the
+	lines of approved amendments)."""
+	from thinknxg_rental.services import hoc_revisions
 	from thinknxg_rental.thinknxg_rental.doctype.job_completion_report.job_completion_report import get_reported_qty, get_returned_qty_by_line, remaining_jobs
 
 	# counted from the submitted JCRs themselves, never from a stored counter (a duplicated or
 	# amended contract would otherwise inherit the old one)
 	reported = get_reported_qty(doc.name)
 	returned = get_returned_qty_by_line(doc.name)
-	return [
-		frappe._dict(
-			idx=d.idx, name=d.name, job_type=d.job_type, job_type_name=d.job_type_name, location=d.location, qty=flt(d.qty),
-			remaining=remaining_jobs(d, reported, returned), included_days=cint(d.included_days), nxg_duration=cint(d.nxg_duration),
+	out = []
+	for idx, d in enumerate(hoc_revisions.resolve(doc).values(), 1):
+		remaining = remaining_jobs(d, reported, returned)
+		if d.cancelled or remaining <= 1e-6:
+			continue
+		out.append(frappe._dict(
+			idx=idx, name=d.key, job_type=d.job_type, job_type_name=d.job_type_name, location=d.location, qty=flt(d.qty),
+			remaining=remaining, included_days=cint(d.included_days), nxg_duration=cint(d.nxg_duration),
 			contract_rate=flt(d.contract_rate), excess_rate_basis=d.excess_rate_basis, excess_rate=flt(d.excess_rate),
-		)
-		for d in doc.items
-		if remaining_jobs(d, reported, returned) > 1e-6
-	]
+			contract_charge_billing=d.contract_charge_billing, hoc_amendment=d.amendment, amendment_line=d.amendment_line,
+			revision_no=cint(d.revision_no), original_qty=flt(d.original_qty), reported=flt(reported.get(d.key)),
+		))
+	return out
 
 
 @frappe.whitelist()
@@ -219,7 +225,9 @@ def make_jcr(source_name: str, target_doc=None, args=None):
         frappe.throw(_("Every job on this contract already has a Job Completion Report"))
     contract_item = (frappe.parse_json(args) if isinstance(args, str) else args or {}).get("contract_item")
     if contract_item:
-        if not any(d.name == contract_item for d in source.items):
+        from thinknxg_rental.services import hoc_revisions
+
+        if contract_item not in hoc_revisions.resolve(source):
             frappe.throw(_("Job line {0} is not on Hire Order Contract {1}").format(contract_item, source.name))
         lines = [l for l in lines if l.name == contract_item]
         if not lines:
@@ -231,8 +239,9 @@ def make_jcr(source_name: str, target_doc=None, args=None):
             "contract_item":line.name,"job_type":line.job_type,"job_type_name":line.job_type_name,"location":line.location,
             "job_qty":None,"nxg_contract_qty":line.get("qty"),"erection_date":None,"included_days":line.included_days,"nxg_duration":line.nxg_duration,
             "contract_end_date":None,"contract_rate":line.contract_rate,
-            "contract_charge_billing":source.contract_charge_billing,"excess_rate_basis":line.excess_rate_basis,
-            "excess_rate":line.excess_rate,"status":"Draft"
+            "contract_charge_billing":line.contract_charge_billing or source.contract_charge_billing,"excess_rate_basis":line.excess_rate_basis,
+            "excess_rate":line.excess_rate,"status":"Draft","hoc_amendment":line.hoc_amendment,"amendment_line":line.amendment_line,
+            "revision_no":line.revision_no,"original_qty":line.original_qty,"previously_completed_qty":line.reported
         })
     return target
 

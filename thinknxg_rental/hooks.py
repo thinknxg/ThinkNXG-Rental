@@ -180,6 +180,7 @@ standard_portal_menu_items = [
 scheduler_events = {
 	"daily": [
 		"thinknxg_rental.services.billing.run_daily_billing",
+		"thinknxg_rental.services.hoc_revisions.run_daily",
 		"thinknxg_rental.services.jcr_billing.run_daily_jcr_billing",
 		"thinknxg_rental.services.customer_notify.rental_expiry_reminders",
 		"thinknxg_rental.thinknxg_rental.doctype.rental_pro_forma_invoice.rental_pro_forma_invoice.expire",

@@ -24,7 +24,14 @@
   "contract_charge",
   "excess_charge",
   "amount",
-  "job_qty"
+  "job_qty",
+  "contract_item",
+  "hoc_amendment",
+  "revision_no",
+  "billing_rate",
+  "additional_charges",
+  "tax_amount",
+  "total_amount"
  ],
  "fields": [
   {
@@ -176,6 +183,56 @@
    "fieldtype": "Float",
    "label": "Job Qty",
    "read_only": 1
+  },
+  {
+   "fieldname": "contract_item",
+   "fieldtype": "Data",
+   "label": "HOC Job Line",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "hoc_amendment",
+   "fieldtype": "Link",
+   "label": "HOC Amendment",
+   "options": "Hire Order Contract Amendment",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "revision_no",
+   "fieldtype": "Int",
+   "label": "Revision No.",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "billing_rate",
+   "fieldtype": "Currency",
+   "label": "Billing Rate",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "additional_charges",
+   "fieldtype": "Currency",
+   "label": "Additional Charges",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "tax_amount",
+   "fieldtype": "Currency",
+   "label": "Tax",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "total_amount",
+   "fieldtype": "Currency",
+   "label": "Total Amount",
+   "read_only": 1,
+   "no_copy": 1
   }
  ],
  "links": [],

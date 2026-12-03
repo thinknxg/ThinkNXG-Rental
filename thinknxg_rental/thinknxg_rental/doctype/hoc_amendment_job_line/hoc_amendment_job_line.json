@@ -1,0 +1,227 @@
+{
+ "actions": [],
+ "creation": "2026-12-03 07:30:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "modified": "2026-12-03 07:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "thinkNXG Rental",
+ "name": "HOC Amendment Job Line",
+ "owner": "Administrator",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "links": [],
+ "field_order": [
+  "action",
+  "contract_line",
+  "hoc_item",
+  "previous_line",
+  "revision_no",
+  "job_type",
+  "job_type_name",
+  "location",
+  "qty_before",
+  "qty",
+  "reported_qty",
+  "rotations",
+  "included_days_before",
+  "included_days",
+  "rate_before",
+  "contract_rate",
+  "excess_rate_before",
+  "excess_rate_basis",
+  "excess_rate",
+  "contract_charge_billing",
+  "additional_charges",
+  "amount_before",
+  "amount",
+  "effective_date",
+  "line_status",
+  "remarks"
+ ],
+ "fields": [
+  {
+   "fieldname": "action",
+   "fieldtype": "Select",
+   "label": "Action",
+   "options": "ADD\nMODIFY\nCANCEL",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "contract_line",
+   "fieldtype": "Data",
+   "label": "Contract Line",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "The contract line this revises: a Hire Order Contract job line, or the first amendment line that added it."
+  },
+  {
+   "fieldname": "hoc_item",
+   "fieldtype": "Data",
+   "label": "Original HOC Job Line",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "previous_line",
+   "fieldtype": "Data",
+   "label": "Previous Revision",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "revision_no",
+   "fieldtype": "Int",
+   "label": "Revision No.",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "job_type",
+   "fieldtype": "Link",
+   "label": "Job Type",
+   "options": "Job Type",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "job_type_name",
+   "fieldtype": "Data",
+   "label": "Job Type Name",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "location",
+   "fieldtype": "Data",
+   "label": "Job Location",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "qty_before",
+   "fieldtype": "Float",
+   "label": "Qty Before",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "qty",
+   "fieldtype": "Float",
+   "label": "Revised Qty",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "reported_qty",
+   "fieldtype": "Float",
+   "label": "Jobs Reported",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "rotations",
+   "fieldtype": "Int",
+   "label": "Rotations",
+   "default": "1"
+  },
+  {
+   "fieldname": "included_days_before",
+   "fieldtype": "Int",
+   "label": "Contract Days Before",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "included_days",
+   "fieldtype": "Int",
+   "label": "Contract Days"
+  },
+  {
+   "fieldname": "rate_before",
+   "fieldtype": "Currency",
+   "label": "Rate Before",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "contract_rate",
+   "fieldtype": "Currency",
+   "label": "Revised Rate",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "excess_rate_before",
+   "fieldtype": "Currency",
+   "label": "Excess Rate Before",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "excess_rate_basis",
+   "fieldtype": "Select",
+   "label": "Excess Rate Basis",
+   "options": "Daily\nWeekly\nMonthly",
+   "default": "Daily"
+  },
+  {
+   "fieldname": "excess_rate",
+   "fieldtype": "Currency",
+   "label": "Excess Rate"
+  },
+  {
+   "fieldname": "contract_charge_billing",
+   "fieldtype": "Select",
+   "label": "Billing Basis",
+   "options": "\nOn Erection\nAt Contract End",
+   "description": "Blank keeps the contract's setting."
+  },
+  {
+   "fieldname": "additional_charges",
+   "fieldtype": "Currency",
+   "label": "Additional Charges",
+   "description": "One-time charge, billed with the first contract period of this line."
+  },
+  {
+   "fieldname": "amount_before",
+   "fieldtype": "Currency",
+   "label": "Amount Before",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount After",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "effective_date",
+   "fieldtype": "Date",
+   "label": "Effective Date",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "line_status",
+   "fieldtype": "Data",
+   "label": "Approval Status",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Remarks"
+  }
+ ],
+ "istable": 1,
+ "editable_grid": 1
+}
