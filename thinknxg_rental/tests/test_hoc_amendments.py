@@ -127,6 +127,15 @@ class TestHOCAmendments(IntegrationTestCase):
 		self.assertEqual(rev.resolve(hoc, "2026-01-15")[hoc.items[0].name].qty, 100)  # before the effective date: original terms
 		self.assertNotIn(a.name, rev.resolve(hoc, "2026-01-15"))
 
+	def test_site_project_and_lpo_fields(self):
+		hoc = self.hoc()
+		doc = self.amendment(hoc, [self.modify_a(hoc)], approve=False)
+		self.assertEqual((doc.rental_site, doc.customer_reference), (hoc.rental_site, hoc.customer_reference))
+		doc.update({"customer_reference": "LPO-77", "amended_lpo_date": "2026-01-20"})
+		doc.save()
+		doc.reload()
+		self.assertEqual((doc.customer_reference, str(doc.amended_lpo_date)), ("LPO-77", "2026-01-20"))
+
 	def test_reject_and_cancel(self):
 		hoc = self.hoc()
 		doc = self.amendment(hoc, [self.modify_a(hoc)], approve=False)

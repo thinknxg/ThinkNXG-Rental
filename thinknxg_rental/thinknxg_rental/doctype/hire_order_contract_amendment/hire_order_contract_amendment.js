@@ -3,6 +3,7 @@ const AMD = "thinknxg_rental.thinknxg_rental.doctype.hire_order_contract_amendme
 frappe.ui.form.on("Hire Order Contract Amendment", {
 	setup(frm) {
 		frm.set_query("hire_order_contract", () => ({ filters: { docstatus: 1 } }));
+		frm.set_query("rental_site", () => ({ filters: { customer: frm.doc.customer, disabled: 0 } }));
 		frm.set_query("job_type", "job_lines", () => ({ query: "thinknxg_rental.events.job_type.job_type_query" }));
 	},
 	refresh(frm) {
@@ -29,7 +30,7 @@ frappe.ui.form.on("Hire Order Contract Amendment", {
 		nxg_render_comparison(frm);
 	},
 	hire_order_contract(frm) {
-		if (frm.doc.hire_order_contract) frappe.db.get_value("Hire Order Contract", frm.doc.hire_order_contract, ["customer", "company"]).then((r) => frm.set_value(r.message || {}));
+		if (frm.doc.hire_order_contract) frappe.db.get_value("Hire Order Contract", frm.doc.hire_order_contract, ["customer", "company", "project", "rental_site", "customer_reference"]).then((r) => frm.set_value(r.message || {}));
 	},
 });
 

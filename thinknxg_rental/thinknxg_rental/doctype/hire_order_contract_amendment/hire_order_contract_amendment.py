@@ -37,7 +37,11 @@ class HireOrderContractAmendment(Document):
 		hoc = frappe.get_doc("Hire Order Contract", self.hire_order_contract)
 		if hoc.docstatus != 1 or hoc.status == "Cancelled":
 			frappe.throw(_("Only a submitted Hire Order Contract can be amended. {0} is not").format(hoc.name))
-		self.customer, self.customer_name, self.company, self.project = hoc.customer, hoc.customer_name, hoc.company, hoc.project
+		self.customer, self.customer_name, self.company = hoc.customer, hoc.customer_name, hoc.company
+		# site, project and LPO start from the contract; the amendment may carry changed ones
+		self.project = self.project or hoc.project
+		self.rental_site = self.rental_site or hoc.rental_site
+		self.customer_reference = self.customer_reference or hoc.customer_reference
 		return hoc
 
 	def check_dates(self, hoc):
