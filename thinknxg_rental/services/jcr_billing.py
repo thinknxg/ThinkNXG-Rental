@@ -175,8 +175,10 @@ def _create_invoice(schedule_names, posting_date=None, due_date=None):
     if len({h.taxes_and_charges or "" for h in hocs.values()})>1: frappe.throw(_("The Hire Order Contracts of these JCRs use different tax templates. Invoice them separately."))
     first_jcr=next(iter(jcrs.values())); first_hoc=hocs[first_jcr.name]
     contracts={j.rental_contract for j in jcrs.values()}; projects={h.project for h in hocs.values()}; centers={h.cost_center for h in hocs.values()}; terms={h.payment_terms_template or "" for h in hocs.values()}
+    lpos={_lpo(hocs[r.jcr],r.get("hoc_amendment")) for r in rows}
+    lpo=next(iter(lpos)) if len(lpos)==1 else (None,None)
     si=frappe.new_doc("Sales Invoice")
-    si.update({"company":first_jcr.company,"customer":first_jcr.customer,"posting_date":nowdate(),**({"due_date":getdate(due_date)} if due_date else {}),
+    si.update({"po_no":lpo[0],"po_date":lpo[1],"company":first_jcr.company,"customer":first_jcr.customer,"posting_date":nowdate(),**({"due_date":getdate(due_date)} if due_date else {}),
                "project":first_hoc.project if len(projects)==1 else None,"cost_center":first_hoc.cost_center if len(centers)==1 else None,
                "payment_terms_template":first_hoc.payment_terms_template if len(terms)==1 and not due_date else None,
                "nxg_rental_contract":first_jcr.rental_contract if len(contracts)==1 else None,
@@ -316,3 +318,12 @@ def run_daily_jcr_billing():
     for name in frappe.get_all("Job Completion Report",filters={"docstatus":1,"status":["not in",["Completed","Cancelled"]]},pluck="name"):
         try: generate_jcr_billing(name,as_on=as_on); frappe.db.commit()
         except Exception: frappe.db.rollback(); frappe.log_error(title=f"JCR billing failed for {name}",message=frappe.get_traceback())
+
+
+def _lpo(hoc, amendment=None):
+    """(Customer Reference / LPO, LPO date) that applies to a billing row: the amendment's own when it has one, else the contract's."""
+    if amendment:
+        ref, on = frappe.db.get_value("Hire Order Contract Amendment", amendment, ["customer_reference", "amended_lpo_date"])
+        if ref:
+            return ref, on or hoc.customer_reference_date
+    return hoc.customer_reference or None, hoc.customer_reference_date

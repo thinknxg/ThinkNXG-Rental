@@ -26,6 +26,9 @@ class TestHOCReports(Base):
 			self.assertTrue(rows, name)
 		_, reg = hoc_reports.run("HOC Amendment Register", f)
 		self.assertEqual([(r.amendment, r.revision_no, r.difference) for r in reg], [(amendment.name, 1, 2300)])
+		for name in hoc_reports.REPORT_FUNCTIONS:
+			if name != "HOC Revision Comparison":
+				self.assertIn("lpo", [c["fieldname"] for c in hoc_reports.run(name, f)[0]], name)
 		_, lines = hoc_reports.run("Amended Job Line Register", f)
 		self.assertEqual(sorted((r.action, r.qty) for r in lines), [("ADD", 30), ("MODIFY", 150)])
 		_, comp = hoc_reports.run("HOC Revision Comparison", {**f, "revision_a": 0, "revision_b": 1})
@@ -42,6 +45,30 @@ class TestHOCReports(Base):
 		self.assertTrue(all(r.billing_type for r in pending))
 		_, due = hoc_reports.run("Unbilled Hire Charges Report", {**f, "to_date": "2026-02-28"})
 		self.assertEqual(sum(r.periods for r in due) > 0, True)
+
+	def test_lpo_on_reports_and_sales_invoice(self):
+		hoc = self.hoc()
+		frappe.db.set_value("Hire Order Contract", hoc.name, {"customer_reference": "LPO-1", "customer_reference_date": "2025-12-20"})
+		hoc.reload()
+		a = hoc.items[0].name
+		old = self.jcr(hoc, a, 60)
+		inv = jcr_billing.make_combined_invoice(frappe.as_json([old.name]), "2026-01-31")
+		self.assertEqual(frappe.db.get_value("Sales Invoice", inv, ["po_no", "po_date"]), ("LPO-1", frappe.utils.getdate("2025-12-20")))
+		amd = self.amendment(hoc, [self.modify_a(hoc)], approve=False)
+		amd.update({"customer_reference": "LPO-2", "amended_lpo_date": "2026-01-25"})
+		amd.save()
+		from thinknxg_rental.thinknxg_rental.doctype.hire_order_contract_amendment import hire_order_contract_amendment as amd_mod
+		amd_mod.submit_for_approval(amd.name)
+		amd_mod.approve(amd.name)
+		new = self.jcr(hoc, a, 90, erection="2026-02-10")
+		inv2 = jcr_billing.make_combined_invoice(frappe.as_json([new.name]), "2026-03-31")
+		self.assertEqual(frappe.db.get_value("Sales Invoice", inv2, ["po_no", "po_date"]), ("LPO-2", frappe.utils.getdate("2026-01-25")))
+		_, trace = hoc_reports.run("Sales Invoice Traceability Report", {"hire_order_contract": hoc.name})
+		self.assertEqual({r.sales_invoice: r.lpo for r in trace}, {inv: "LPO-1", inv2: "LPO-2"})
+		_, reg = hoc_reports.run("HOC Amendment Register", {"hire_order_contract": hoc.name})
+		self.assertEqual((reg[0].lpo, str(reg[0].lpo_date)), ("LPO-2", "2026-01-25"))
+		_, jobs = hoc_reports.run("Job-wise Completion Report", {"hire_order_contract": hoc.name})
+		self.assertEqual(sorted(r.lpo for r in jobs), ["LPO-1", "LPO-2"])
 
 	def test_patch_is_idempotent_and_keeps_values(self):
 		hoc, a, old, inv, amendment, new = self.scenario()
