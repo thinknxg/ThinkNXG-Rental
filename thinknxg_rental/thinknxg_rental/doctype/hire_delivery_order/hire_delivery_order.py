@@ -464,8 +464,11 @@ def get_contract_job_types(rental_contract):
 	if not src or src.contract_type != "Job Type Contract" or not src.hire_order_contract:
 		return []
 	# the job lines of the Hire Order Contract: a contract entered without physical rental items still has its job types
-	return frappe.get_all("Hire Order Contract Item", filters={"parent": src.hire_order_contract, "parenttype": "Hire Order Contract"},
-		pluck="job_type", distinct=True, order_by="job_type")
+	types = set(frappe.get_all("Hire Order Contract Item", filters={"parent": src.hire_order_contract, "parenttype": "Hire Order Contract"}, pluck="job_type"))
+	# job lines added by approved amendments count too
+	types |= set(frappe.db.sql_list("""select l.job_type from `tabHOC Amendment Job Line` l join `tabHire Order Contract Amendment` a on a.name = l.parent
+		where a.hire_order_contract = %s and a.docstatus = 1 and a.status != 'Cancelled' and l.action = 'ADD'""", src.hire_order_contract))
+	return sorted(t for t in types if t)
 
 
 @frappe.whitelist()
