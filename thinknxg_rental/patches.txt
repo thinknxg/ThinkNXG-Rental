@@ -19,3 +19,4 @@ thinknxg_rental.patches.v2_6.refresh_workspace_menu #2026-11-19 website enquirie
 thinknxg_rental.patches.v2_7.link_pro_forma_payments
 thinknxg_rental.patches.v2_7.claim_pro_forma_collections
 thinknxg_rental.patches.v2_10.subcontracting_inspection_status
+thinknxg_rental.patches.v2_11.hoc_amendment_traceability

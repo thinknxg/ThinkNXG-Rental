@@ -35,8 +35,8 @@ def plan_periods(line, today=None, on_demand=False, partial=False):
     if line.contract_charge_billing=="At Contract End" and not on_demand: contract_due=min(contract_end,dismantle) if dismantle else contract_end
     else: contract_due=erection
     if today>=contract_due:
-        charge=flt(line.contract_rate)*full_qty
-        periods.append(frappe._dict(period_from=erection,period_to=contract_end,billing_type="Contract",days=date_diff(contract_end,erection)+1,contract_charge=charge,excess_charge=0,amount=charge,qty=full_qty))
+        charge=flt(line.contract_rate)*full_qty; extra=flt(line.get("additional_charges"))  # extra: one-time charge of the amendment this line was made from
+        periods.append(frappe._dict(period_from=erection,period_to=contract_end,billing_type="Contract",days=date_diff(contract_end,erection)+1,contract_charge=charge,excess_charge=0,amount=charge+extra,qty=full_qty,rate=flt(line.contract_rate),additional_charges=extra))
     # jobs still out over time: a return stops the clock for its jobs from the day after its return date
     segments=[]; seg_from=erection; left=full_qty
     for d,q in sorted(get_line_returns(line),key=lambda x:x[0]):
@@ -55,7 +55,7 @@ def plan_periods(line, today=None, on_demand=False, partial=False):
                 period_to=today; part=True
             units=billable_units(qty,start,period_to,basis,month_basis)
             charge=flt(units*flt(line.excess_rate),3)
-            periods.append(frappe._dict(period_from=start,period_to=period_to,billing_type="Final Excess" if (final and all_back) else "Excess",days=date_diff(period_to,start)+1,contract_charge=0,excess_charge=charge,amount=charge,qty=qty))
+            periods.append(frappe._dict(period_from=start,period_to=period_to,billing_type="Final Excess" if (final and all_back) else "Excess",days=date_diff(period_to,start)+1,contract_charge=0,excess_charge=charge,amount=charge,qty=qty,rate=flt(line.excess_rate),additional_charges=0))
             if final or part: break
             start=add_days(period_to,1)
     return periods
@@ -69,7 +69,9 @@ def get_schedules(jcr_name,line_name=None):
 
 def _make_schedule(doc,line,p):
     schedule=frappe.new_doc("JCR Billing Schedule")
-    schedule.update({"jcr":doc.name,"jcr_line":line.name,"rental_contract":doc.rental_contract,"hire_order_contract":doc.hire_order_contract,"customer":doc.customer,"job_type":line.job_type,"job_qty":p.qty,"company":doc.company,"billing_type":p.billing_type,"status":"Pending" if flt(p.amount)>0 else "No Charge","period_from":p.period_from,"period_to":p.period_to,"days":p.days,"contract_charge":p.contract_charge,"excess_charge":p.excess_charge,"amount":p.amount})
+    schedule.update({"jcr":doc.name,"jcr_line":line.name,"rental_contract":doc.rental_contract,"hire_order_contract":doc.hire_order_contract,"customer":doc.customer,"job_type":line.job_type,"job_qty":p.qty,"company":doc.company,"billing_type":p.billing_type,"status":"Pending" if flt(p.amount)>0 else "No Charge","period_from":p.period_from,"period_to":p.period_to,"days":p.days,"contract_charge":p.contract_charge,"excess_charge":p.excess_charge,"amount":p.amount,
+        "contract_item":line.get("contract_item"),"hoc_amendment":line.get("hoc_amendment"),"revision_no":cint(line.get("revision_no")),
+        "billing_rate":flt(p.get("rate")),"additional_charges":flt(p.get("additional_charges")),"total_amount":p.amount})
     schedule.flags.ignore_permissions=True; schedule.insert(); return schedule
 
 
@@ -130,9 +132,11 @@ def _title_text(jcr,line):
 def _period_rows(jcr,line,row,hoc):
     """Invoice row values for one billing period (contract or excess) of a JCR line."""
     qty=flt(row.get("job_qty")) or flt(line.job_qty) or 1
-    span=f"{_dmy(row.period_from)} to {_dmy(row.period_to)}"; amount=flt(row.amount); unit=flt(amount/qty,3)
+    extra=flt(row.get("additional_charges")) if row.billing_type=="Contract" else 0  # billed on its own row
+    span=f"{_dmy(row.period_from)} to {_dmy(row.period_to)}"; amount=flt(row.amount)-extra; unit=flt(amount/qty,3)
     values={"item_code":line.job_type,"item_name":line.job_type_name,"qty":qty,"rate":unit,"project":hoc.project,"cost_center":hoc.cost_center,
-            "nxg_jcr":jcr.name,"nxg_jcr_billing_schedule":row.name,"nxg_locked_rate":unit,"nxg_locked_amount":amount}
+            "nxg_jcr":jcr.name,"nxg_jcr_billing_schedule":row.name,"nxg_locked_rate":unit,"nxg_locked_amount":amount,
+            "nxg_hoc_amendment":row.get("hoc_amendment"),"nxg_hoc_job_line":row.get("contract_item"),"nxg_revision_no":cint(row.get("revision_no"))}
     if row.billing_type=="Contract":
         values.update({"nxg_row_type":"Contract","description":f"{span}={row.days} Days","nxg_contract_from":row.period_from,"nxg_contract_to":row.period_to,
                        "nxg_contract_days":row.days,"nxg_contract_amount":amount})
@@ -152,8 +156,10 @@ def _create_invoice(schedule_names, posting_date=None, due_date=None):
     row per billing period. The row-level nxg_jcr / nxg_jcr_billing_schedule links tie each row
     back to its schedule; the header links are set only when there is one JCR / one schedule.
     """
-    rows=[frappe.get_doc("JCR Billing Schedule",n) for n in dict.fromkeys(schedule_names)]
-    if not rows: frappe.throw(_("Nothing to invoice"))
+    names=list(dict.fromkeys(schedule_names))
+    if not names: frappe.throw(_("Nothing to invoice"))
+    frappe.db.sql("select name from `tabJCR Billing Schedule` where name in %s for update",[tuple(names)])  # held until commit: a second user waits, then sees the invoice
+    rows=[frappe.get_doc("JCR Billing Schedule",n) for n in names]
     for r in rows:
         r.check_permission("read")
         if r.sales_invoice: frappe.throw(_("Sales Invoice {0} already exists for this period").format(r.sales_invoice))
@@ -169,13 +175,19 @@ def _create_invoice(schedule_names, posting_date=None, due_date=None):
     if len({h.taxes_and_charges or "" for h in hocs.values()})>1: frappe.throw(_("The Hire Order Contracts of these JCRs use different tax templates. Invoice them separately."))
     first_jcr=next(iter(jcrs.values())); first_hoc=hocs[first_jcr.name]
     contracts={j.rental_contract for j in jcrs.values()}; projects={h.project for h in hocs.values()}; centers={h.cost_center for h in hocs.values()}; terms={h.payment_terms_template or "" for h in hocs.values()}
+    lpos={_lpo(hocs[r.jcr],r.get("hoc_amendment")) for r in rows}
+    lpo=next(iter(lpos)) if len(lpos)==1 else (None,None)
     si=frappe.new_doc("Sales Invoice")
-    si.update({"company":first_jcr.company,"customer":first_jcr.customer,"posting_date":nowdate(),**({"due_date":getdate(due_date)} if due_date else {}),
+    si.update({"po_no":lpo[0],"po_date":lpo[1],"company":first_jcr.company,"customer":first_jcr.customer,"posting_date":nowdate(),**({"due_date":getdate(due_date)} if due_date else {}),
                "project":first_hoc.project if len(projects)==1 else None,"cost_center":first_hoc.cost_center if len(centers)==1 else None,
                "payment_terms_template":first_hoc.payment_terms_template if len(terms)==1 and not due_date else None,
                "nxg_rental_contract":first_jcr.rental_contract if len(contracts)==1 else None,
                "nxg_jcr":first_jcr.name if len(jcrs)==1 else None,
                "nxg_jcr_billing_schedule":rows[0].name if len(rows)==1 else None,
+               "nxg_hoc":first_jcr.hire_order_contract if len(hocs)==1 else None,
+               "nxg_hoc_amendment":rows[0].get("hoc_amendment") if len({r.get("hoc_amendment") or "" for r in rows})==1 else None,
+               "nxg_hoc_job_line":rows[0].get("contract_item") if len({r.get("contract_item") or "" for r in rows})==1 else None,
+               "nxg_revision_no":cint(rows[0].get("revision_no")) if len({cint(r.get("revision_no")) for r in rows})==1 else 0,
                "remarks":_("JCR {0}").format(", ".join(jcrs))})
     for n,j in jcrs.items():
         hoc=hocs[n]; mine={r.jcr_line:[] for r in by_jcr[n]}
@@ -184,7 +196,13 @@ def _create_invoice(schedule_names, posting_date=None, due_date=None):
             if line.name not in mine: continue
             si.append("items",{"item_code":line.job_type,"item_name":line.job_type_name,"description":_title_text(j,line),"qty":1,"rate":0,
                                "project":hoc.project,"cost_center":hoc.cost_center,"nxg_jcr":j.name,"nxg_row_type":"Title","nxg_locked_rate":0,"nxg_locked_amount":0})
-            for r in mine[line.name]: si.append("items",_period_rows(j,line,r,hoc))
+            for r in mine[line.name]:
+                si.append("items",_period_rows(j,line,r,hoc))
+                if r.billing_type=="Contract" and flt(r.get("additional_charges"))>0:
+                    si.append("items",{"item_code":line.job_type,"item_name":line.job_type_name,"qty":1,"rate":flt(r.additional_charges),"project":hoc.project,"cost_center":hoc.cost_center,
+                        "description":_("Additional charges ({0})").format(r.get("hoc_amendment") or j.name),"nxg_jcr":j.name,"nxg_jcr_billing_schedule":r.name,"nxg_row_type":"Contract",
+                        "nxg_locked_rate":flt(r.additional_charges),"nxg_locked_amount":flt(r.additional_charges),"nxg_contract_from":r.period_from,"nxg_contract_to":r.period_to,
+                        "nxg_hoc_amendment":r.get("hoc_amendment"),"nxg_hoc_job_line":r.get("contract_item"),"nxg_revision_no":cint(r.get("revision_no"))})
         missing=set(mine)-{l.name for l in j.job_lines}
         if missing: frappe.throw(_("JCR Job Line {0} not found").format(", ".join(missing)))
     append_taxes(si,"Sales Taxes and Charges Template",first_hoc.taxes_and_charges); si.flags.ignore_permissions=True
@@ -194,7 +212,9 @@ def _create_invoice(schedule_names, posting_date=None, due_date=None):
             frappe.db.set_value("Sales Invoice",si.name,"due_date",getdate(due_date),update_modified=False)
             frappe.db.sql("update `tabPayment Schedule` set due_date=%s where parent=%s and parenttype='Sales Invoice'",(getdate(due_date),si.name))
             si.reload()
-        for r in rows: frappe.db.set_value("JCR Billing Schedule",r.name,{"sales_invoice":si.name,"status":"Invoiced" if flt(r.amount)>0 else r.status,"billed":1})
+        ratio=flt(si.total_taxes_and_charges)/flt(si.net_total) if flt(si.net_total) else 0
+        for r in rows: frappe.db.set_value("JCR Billing Schedule",r.name,{"sales_invoice":si.name,"status":"Invoiced" if flt(r.amount)>0 else r.status,"billed":1,
+            "tax_amount":flt(flt(r.amount)*ratio,2),"total_amount":flt(flt(r.amount)*(1+ratio),2)})
     if cint(get_settings().auto_submit_sales_invoice): si.submit()
     for n in jcrs: update_jcr_progress(n)
     return si.name
@@ -298,3 +318,12 @@ def run_daily_jcr_billing():
     for name in frappe.get_all("Job Completion Report",filters={"docstatus":1,"status":["not in",["Completed","Cancelled"]]},pluck="name"):
         try: generate_jcr_billing(name,as_on=as_on); frappe.db.commit()
         except Exception: frappe.db.rollback(); frappe.log_error(title=f"JCR billing failed for {name}",message=frappe.get_traceback())
+
+
+def _lpo(hoc, amendment=None):
+    """(Customer Reference / LPO, LPO date) that applies to a billing row: the amendment's own when it has one, else the contract's."""
+    if amendment:
+        ref, on = frappe.db.get_value("Hire Order Contract Amendment", amendment, ["customer_reference", "amended_lpo_date"])
+        if ref:
+            return ref, on or hoc.customer_reference_date
+    return hoc.customer_reference or None, hoc.customer_reference_date

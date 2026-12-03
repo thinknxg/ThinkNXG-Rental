@@ -3,7 +3,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, date_diff, flt, getdate, nowdate
 
-from thinknxg_rental.services import jcr_billing
+from thinknxg_rental.services import hoc_revisions, jcr_billing
 from thinknxg_rental.services.utils import get_contract_for_source
 
 
@@ -65,16 +65,30 @@ class JobCompletionReport(Document):
     def validate_lines(self, hoc):
         if not self.job_lines:
             frappe.throw(_("Add at least one JCR Job Line"))
-        contract_lines = {d.name:d for d in hoc.items}
+        on_date = {}
+
+        def lines_on(date):
+            """The contract's job lines on a date: original terms plus the approved amendments in force on it (services/hoc_revisions.py)."""
+            key = str(getdate(date or nowdate()))
+            if key not in on_date:
+                on_date[key] = hoc_revisions.resolve(hoc, key)
+            return on_date[key]
+
+        extra_used = set()  # amendment lines whose one-time charge an earlier row of this JCR already carries
         reported_other = get_reported_qty_by_line(hoc.name, exclude=self.name)
         returned_other = get_returned_qty_by_line(hoc.name, exclude=self.name)
         # Several rows of the same job line are allowed, in this JCR or across JCRs, until the total is used up.
         # reported_run = quantity on other submitted JCRs plus the rows above this one in this JCR.
         reported_run = dict(reported_other)
         for row in self.job_lines:
+            contract_lines = lines_on(row.erection_date)
             if not row.contract_item or row.contract_item not in contract_lines:
+                if row.contract_item and row.contract_item in lines_on("9999-12-31"):
+                    frappe.throw(_("Row {0}: that job line is not part of the contract on the Erection Date. An approved amendment adds it from its Effective Date").format(row.idx))
                 frappe.throw(_("Row {0}: select a valid Hire Order Contract job line").format(row.idx))
             src = contract_lines[row.contract_item]
+            if src.cancelled:
+                frappe.throw(_("Row {0} ({1}): this job line was cancelled by amendment {2}. No new jobs can be reported on it").format(row.idx, line_label(src), src.amendment))
             n_rot = flt(row.get("nxg_rotations_done"))
             if n_rot < 0:
                 frappe.throw(_("Row {0}: Rotations Done cannot be negative").format(row.idx))
@@ -109,7 +123,18 @@ class JobCompletionReport(Document):
             row.contract_rate = flt(src.contract_rate)
             row.excess_rate_basis = src.excess_rate_basis
             row.excess_rate = flt(src.excess_rate)
-            row.contract_charge_billing = hoc.contract_charge_billing
+            row.contract_charge_billing = src.contract_charge_billing or hoc.contract_charge_billing
+            # the revision these terms come from; a submitted JCR keeps it
+            row.hoc_amendment, row.amendment_line, row.revision_no = src.amendment, src.amendment_line, cint(src.revision_no)
+            row.original_qty = flt(src.original_qty)
+            row.previously_completed_qty = flt(reported_run.get(src.name))
+            row.total_completed_qty = flt(reported_run.get(src.name)) + flt(row.job_qty)
+            row.additional_charges = 0
+            if src.amendment_line and flt(src.additional_charges) > 0 and src.amendment_line not in extra_used and not frappe.db.sql(
+                    """select 1 from `tabJob Completion Report Line` l join `tabJob Completion Report` j on j.name = l.parent
+                    where l.amendment_line = %s and l.additional_charges > 0 and j.docstatus = 1 and j.name != %s limit 1""", (src.amendment_line, self.name or "")):
+                row.additional_charges = flt(src.additional_charges)
+                extra_used.add(src.amendment_line)
             if not row.erection_date:
                 frappe.throw(_("Row {0} ({1}): enter the Erection Date, or remove the row if this job line is not part of this JCR").format(row.idx, line_label(src)))
             row.contract_end_date = jcr_billing.get_contract_end(row.erection_date, row.included_days)
@@ -186,8 +211,9 @@ class JobCompletionReport(Document):
         hoc=frappe.get_doc("Hire Order Contract",self.hire_order_contract)
         reported=get_reported_qty_by_line(hoc.name)
         returned=get_returned_qty_by_line(hoc.name)
+        lines=hoc_revisions.resolve(hoc)  # an amended line is counted against its revised quantity
         for d in hoc.items:
-            balance,rotation,rotations=rotation_state(d,reported,returned)
+            balance,rotation,rotations=rotation_state(lines.get(d.name) or d,reported,returned)
             d.db_set({"jcr_qty":flt(reported.get(d.name)),"balance_qty":balance,"rotation_no":rotation},update_modified=False)
 
     @frappe.whitelist()
@@ -295,9 +321,9 @@ def line_balances(qty, rotations, done_other, job_qty):
 
 
 @frappe.whitelist()
-def get_line_balance(hire_order_contract, contract_item, job_qty=0, exclude=None, prior_qty=0):
+def get_line_balance(hire_order_contract, contract_item, job_qty=0, exclude=None, prior_qty=0, as_of=None):
     frappe.has_permission("Job Completion Report", "read", throw=True)
-    src = frappe.db.get_value("Hire Order Contract Item", contract_item, ["qty", "nxg_duration"], as_dict=True)
+    src = hoc_revisions.resolve(hire_order_contract, as_of or nowdate()).get(contract_item)  # terms on the erection date
     if not src:
         return {"balance_qty": 0, "balance_rotation": 0}
     reported = get_reported_qty_by_line(hire_order_contract, exclude=exclude)

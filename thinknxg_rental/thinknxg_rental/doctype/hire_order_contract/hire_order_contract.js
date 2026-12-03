@@ -44,8 +44,49 @@ frappe.ui.form.on("Hire Order Contract", {
 			(v) => frappe.model.open_mapped_doc({ method: "thinknxg_rental.thinknxg_rental.doctype.rental_pro_forma_invoice.rental_pro_forma_invoice.make_from_hire_order_contract", frm, args: { bill_upto: v.bill_upto } }),
 			__("Pro Forma Invoice")), __("Create"));
 		frm.page.set_inner_btn_group_as_primary(__("Create"));
+		nxg_amendment_buttons(frm);
 	},
 });
+
+// amendments (revisions) of the contract: the original lines are never edited, each approved amendment is a new revision
+const NXG_AMD = "thinknxg_rental.services.hoc_revisions.";
+
+function nxg_amendment_buttons(frm) {
+	const group = __("Amendments");
+	frm.add_custom_button(__("Create Amendment"), () => frappe.new_doc("Hire Order Contract Amendment", { hire_order_contract: frm.doc.name }), group);
+	frm.add_custom_button(__("Amendment History"), () => frappe.set_route("List", "Hire Order Contract Amendment", { hire_order_contract: frm.doc.name }), group);
+	frm.add_custom_button(__("Current Approved Revision"), () =>
+		frappe.call({ method: NXG_AMD + "get_current_lines", args: { hire_order_contract: frm.doc.name, as_of: frappe.datetime.get_today() } }).then((r) => {
+			const rows = (r.message || []).map((l) => `<tr><td>${frappe.utils.escape_html(l.job_type_name || l.job_type)}</td><td>${frappe.utils.escape_html(l.location || "")}</td>
+				<td class="text-right">${flt(l.qty)}</td><td class="text-right">${l.included_days}</td><td class="text-right">${format_currency(l.contract_rate)}</td>
+				<td class="text-right">${format_currency(l.excess_rate)}</td><td class="text-right">${l.revision_no}</td><td class="text-right">${flt(l.reported_qty || 0)}</td></tr>`).join("");
+			frappe.msgprint({ title: __("Current Approved Revision"), wide: true, message: `<table class="table table-bordered"><thead><tr><th>${__("Job Type")}</th><th>${__("Location")}</th>
+				<th>${__("Qty")}</th><th>${__("Included Days")}</th><th>${__("Contract Rate")}</th><th>${__("Excess Rate")}</th><th>${__("Revision")}</th><th>${__("Reported")}</th></tr></thead><tbody>${rows}</tbody></table>` });
+		}), group);
+	frm.add_custom_button(__("Compare Revisions"), () => {
+		const d = new frappe.ui.Dialog({ title: __("Compare Revisions"), fields: [
+			{ fieldname: "a", fieldtype: "Int", label: __("From Revision"), default: 0, reqd: 1, description: __("0 is the original contract") },
+			{ fieldname: "b", fieldtype: "Int", label: __("To Revision"), description: __("Blank for the latest") }],
+			primary_action_label: __("Compare"), primary_action(v) {
+				frappe.call({ method: NXG_AMD + "compare_revisions", args: { hire_order_contract: frm.doc.name, revision_a: v.a, revision_b: v.b } }).then((r) => {
+					d.hide();
+					frappe.msgprint({ title: __("Revision {0} to {1}", [v.a, v.b == null ? __("latest") : v.b]), wide: true, message: nxg_comparison_html(r.message) });
+				});
+			} });
+		d.show();
+	}, group);
+	frm.add_custom_button(__("Job Completion Report (current revision)"), () => frm.trigger("make_jcr"), group);
+}
+
+function nxg_comparison_html(data) {
+	const f = ["qty", "included_days", "contract_rate", "excess_rate"];
+	const cell = (x, y, k) => (x ? flt(x[k]) : "-") + (y && x && flt(x[k]) !== flt(y[k]) ? ` &rarr; <b>${flt(y[k])}</b>` : "");
+	const rows = ((data || {}).rows || []).map((r) => `<tr class="${(r.changed || []).length ? "" : "text-muted"}"><td>${frappe.utils.escape_html(r.job_type_name || "")}</td>
+		<td>${frappe.utils.escape_html(r.location || "")}</td>${f.map((k) => `<td class="text-right">${cell(r.a, r.b, k)}</td>`).join("")}
+		<td>${(r.changed || []).map((c) => __(c)).join(", ")}</td></tr>`).join("");
+	return `<table class="table table-bordered"><thead><tr><th>${__("Job Type")}</th><th>${__("Location")}</th><th>${__("Qty")}</th><th>${__("Included Days")}</th>
+		<th>${__("Contract Rate")}</th><th>${__("Excess Rate")}</th><th>${__("Changed")}</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
 
 frappe.ui.form.on("Hire Order Contract Item", {
 	qty: (frm, cdt, cdn) => set_contract_amount(cdt, cdn),

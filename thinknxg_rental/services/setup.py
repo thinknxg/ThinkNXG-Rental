@@ -210,6 +210,15 @@ def get_custom_fields():
 			dict(fieldname="nxg_prepaid_credit", label="Rental Invoiced in Advance (Credited)", fieldtype="Currency", options="currency",
 				read_only=1, no_copy=1, insert_after="nxg_pro_forma_invoice", depends_on="nxg_prepaid_credit",
 				description="Rental already charged on the tax invoice made from the pro forma invoice; given as a discount here."),
+			# where the job billing on this invoice comes from (jcr_billing.py): set when every row has the same source
+			dict(fieldname="nxg_hoc", label="Hire Order Contract", fieldtype="Link", options="Hire Order Contract", read_only=1, no_copy=1,
+				insert_after="nxg_prepaid_credit", in_standard_filter=1, depends_on="nxg_hoc"),
+			dict(fieldname="nxg_hoc_amendment", label="HOC Amendment", fieldtype="Link", options="Hire Order Contract Amendment", read_only=1, no_copy=1,
+				insert_after="nxg_hoc", depends_on="nxg_hoc_amendment"),
+			dict(fieldname="nxg_hoc_job_line", label="HOC Job Line", fieldtype="Data", read_only=1, no_copy=1, insert_after="nxg_hoc_amendment",
+				depends_on="nxg_hoc_job_line"),
+			dict(fieldname="nxg_revision_no", label="Revision No.", fieldtype="Int", read_only=1, no_copy=1, insert_after="nxg_hoc_job_line",
+				depends_on="nxg_hoc_amendment"),
 		],
 		"Journal Entry": [
 			dict(fieldname="nxg_rental_contract_payment", label="Rental Contract Payment", fieldtype="Link",
@@ -246,6 +255,12 @@ def get_custom_fields():
 				options="currency", insert_after="nxg_excess_amount"),
 			dict(fieldname="nxg_locked_amount", label="Locked Amount", fieldtype="Currency", hidden=1, read_only=1, no_copy=1, print_hide=1,
 				options="currency", insert_after="nxg_locked_rate"),
+			dict(fieldname="nxg_hoc_amendment", label="HOC Amendment", fieldtype="Link", options="Hire Order Contract Amendment", hidden=1, read_only=1,
+				no_copy=1, print_hide=1, insert_after="nxg_locked_amount"),
+			dict(fieldname="nxg_hoc_job_line", label="HOC Job Line", fieldtype="Data", hidden=1, read_only=1, no_copy=1, print_hide=1,
+				insert_after="nxg_hoc_amendment"),
+			dict(fieldname="nxg_revision_no", label="Revision No.", fieldtype="Int", hidden=1, read_only=1, no_copy=1, print_hide=1,
+				insert_after="nxg_hoc_job_line"),
 		],
 		"Stock Entry": [
 			dict(fieldname="nxg_rental_contract", label="Rental Contract", fieldtype="Link", options="Rental Contract",

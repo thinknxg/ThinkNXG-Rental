@@ -734,7 +734,11 @@ def contract_lines(hoc, upto):
 				rows.append(excess_row(line, ref, jobs, start, end, jcr.name, line.name, line.contract_item))
 	# jobs not yet on a Job Completion Report: the contract charge they will carry, from the required date
 	reported, returned = jcrmod.get_reported_qty_by_line(hoc.name), jcrmod.get_returned_qty_by_line(hoc.name)
-	for item in hoc.items:
+	from thinknxg_rental.services import hoc_revisions
+
+	for item in hoc_revisions.resolve(hoc, nowdate()).values():  # the revision in force; amendment-added lines have no HOC item
+		if item.cancelled:
+			continue
 		remaining = jcrmod.remaining_jobs(item, reported, returned)
 		if remaining <= EPS:
 			continue
@@ -743,10 +747,12 @@ def contract_lines(hoc, upto):
 			notes.append(_("{0}: no contract rate, so no contract charge").format(jcrmod.line_label(item)))
 			continue
 		start = getdate(hoc.required_from or hoc.order_date or nowdate())
+		if item.effective_date:
+			start = max(start, getdate(item.effective_date))
 		end = jcr_billing.get_contract_end(start, item.included_days)
 		left = remaining - prebilled.get(item.name, 0)  # jobs whose contract charge is not on a pro forma yet
 		if left > EPS:
-			rows.append(contract_row(item, ref, flt(left, 6), start, end, hoc_item=item.name))
+			rows.append(contract_row(item, ref, flt(left, 6), start, end, hoc_item=item.hoc_item))
 		# days past the contract days up to Bill Up To are excess, JCR or not: every unreported job, one row for the whole free stretch
 		if end >= upto:
 			continue
@@ -754,7 +760,7 @@ def contract_lines(hoc, upto):
 			notes.append(_("{0}: no excess rate, so its excess days are not charged").format(ref))
 			continue
 		for a, b in _free_stretches(add_days(end, 1), upto, covered.get((item.name, EXCESS_CHARGE), [])):
-			rows.append(excess_row(item, ref, remaining, a, b, hoc_item=item.name))
+			rows.append(excess_row(item, ref, remaining, a, b, hoc_item=item.hoc_item))
 	return rows, notes
 
 

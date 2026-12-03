@@ -315,6 +315,15 @@ REPORTS = {
 	"reports/sc-cost-monitor": "Subcontract Cost Monitor",
 	"reports/sc-delayed": "Delayed Subcontract Work Orders",
 	"reports/sc-invoices": "Subcontractor Invoice Register",
+	"reports/hoc-amendments": "HOC Amendment Register",
+	"reports/hoc-revision-comparison": "HOC Revision Comparison",
+	"reports/jobwise-completion": "Job-wise Completion Report",
+	"reports/amended-job-lines": "Amended Job Line Register",
+	"reports/jcr-pending-billing": "JCR Pending Billing Report",
+	"reports/hoc-billing-summary": "HOC-wise Billing Summary",
+	"reports/amendment-billing-summary": "Amendment-wise Billing Summary",
+	"reports/unbilled-hire-charges": "Unbilled Hire Charges Report",
+	"reports/invoice-traceability": "Sales Invoice Traceability Report",
 }
 
 # The filters each report page offers (the same fields as the report's own filters in the desk).
@@ -539,3 +548,22 @@ REPORT_FILTERS["Subcontractor Register"] = [_f("supplier", "Subcontractor", "Lin
 REPORT_FILTERS["Subcontractor Account Statement"] = [_SC_F[0], _f("supplier", "Subcontractor (required)", "Link", "Supplier"),
 	_f("from_date", "From", "Date", default="$year_start"), _f("to_date", "To", "Date", default="$today")]
 del _name
+
+
+# HOC amendments, Job Completion Reports and billing (2.11)
+_HOC_F = [_f("company", "Company", "Link", "Company", "$company"), _f("customer", "Customer", "Link", "Customer"), _f("project", "Project", "Link", "Project"),
+	_f("hire_order_contract", "Hire Order Contract", "Link", "Hire Order Contract"), _f("hoc_amendment", "Amendment", "Link", "Hire Order Contract Amendment"),
+	_f("job_type", "Job Type", "Link", "Job Type"), _f("location", "Job Location"), _f("from_date", "From Date", "Date"), _f("to_date", "To Date", "Date")]
+_BILL = _f("billing_status", "Billing Status", "Select", ["", "Pending", "Invoiced", "No Charge"])
+REPORT_FILTERS.update({
+	"HOC Amendment Register": _HOC_F + [_f("billing_status", "Amendment Status", "Select", ["", "Draft", "Pending Approval", "Approved", "Effective", "Rejected", "Cancelled", "Superseded"])],
+	"HOC Revision Comparison": [_f("hire_order_contract", "Hire Order Contract (required)", "Link", "Hire Order Contract"), _f("revision_a", "From Revision", "Int", None, 0),
+		_f("revision_b", "To Revision", "Int")],
+	"Job-wise Completion Report": _HOC_F,
+	"Amended Job Line Register": _HOC_F,
+	"JCR Pending Billing Report": _HOC_F + [_BILL],
+	"HOC-wise Billing Summary": _HOC_F + [_BILL],
+	"Amendment-wise Billing Summary": _HOC_F + [_BILL],
+	"Unbilled Hire Charges Report": _HOC_F,
+	"Sales Invoice Traceability Report": _HOC_F + [_f("billing_status", "Invoice State", "Select", ["", "Draft", "Submitted"])],
+})
