@@ -185,7 +185,7 @@ def _create_invoice(schedule_names, posting_date=None, due_date=None):
     lpos={_lpo(hocs[r.jcr],r.get("hoc_amendment")) for r in rows}
     lpo=next(iter(lpos)) if len(lpos)==1 else (None,None)
     si=frappe.new_doc("Sales Invoice")
-    si.update({"po_no":lpo[0],"po_date":lpo[1],"company":first_jcr.company,"customer":first_jcr.customer,"posting_date":getdate(posting_date) if posting_date else nowdate(),**({"due_date":getdate(due_date)} if due_date else {}),
+    si.update({"po_no":lpo[0],"po_date":lpo[1],"company":first_jcr.company,"customer":first_jcr.customer,"posting_date":getdate(posting_date) if posting_date else nowdate(),**({"set_posting_time":1} if posting_date else {}),**({"due_date":getdate(due_date)} if due_date else {}),
                "project":first_hoc.project if len(projects)==1 else None,"cost_center":first_hoc.cost_center if len(centers)==1 else None,
                "payment_terms_template":first_hoc.payment_terms_template if len(terms)==1 and not due_date else None,
                "nxg_rental_contract":first_jcr.rental_contract if len(contracts)==1 else None,
