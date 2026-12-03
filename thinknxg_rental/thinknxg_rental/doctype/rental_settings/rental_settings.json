@@ -32,6 +32,7 @@
   "auto_generate_jcr_billing",
   "jcr_bill_before_month_end",
   "jcr_bill_days_before",
+  "consolidate_auto_invoices_by_customer",
   "sb_8",
   "auto_submit_purchase_order",
   "sb_9",
@@ -218,6 +219,13 @@
    "default": "7",
    "depends_on": "eval:doc.jcr_bill_before_month_end",
    "description": "7 means the run happens 7 days before the last day of the month."
+  },
+  {
+   "fieldname": "consolidate_auto_invoices_by_customer",
+   "fieldtype": "Check",
+   "label": "Combine a Customer's JCRs on One Invoice (Automatic Billing)",
+   "default": "0",
+   "description": "Off: one Sales Invoice per JCR and billing period. On: the JCRs of one customer that fall due in the same billing period share one Sales Invoice."
   },
   {
    "fieldname": "sb_8",
