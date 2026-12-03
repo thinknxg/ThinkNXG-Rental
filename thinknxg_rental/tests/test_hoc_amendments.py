@@ -330,7 +330,7 @@ class TestHOCAmendments(IntegrationTestCase):
 		jcr = self.jcr(hoc, key, 30, erection="2026-02-10")
 		contract = self.schedules(jcr.name, billing_type="Contract")[0]
 		self.assertEqual(flt(contract.amount), 1600)  # 30 x 50 + 100 one-time
-		si_name = jcr_billing.make_sales_invoice(contract.name)
+		si_name = jcr_billing._create_invoice([contract.name])  # this period alone (the form button adds the month's other periods)
 		si = frappe.get_doc("Sales Invoice", si_name)
 		self.assertEqual((si.docstatus, si.customer, si.company, si.nxg_hoc, si.nxg_hoc_amendment, si.nxg_hoc_job_line, si.nxg_revision_no, si.nxg_jcr, si.nxg_jcr_billing_schedule),
 			(0, hoc.customer, hoc.company, hoc.name, amendment.name, key, 1, jcr.name, contract.name))

@@ -7,7 +7,7 @@
 
 ## What changed
 - `generate_jcr_billing`, the daily job and the schedule-form button now all go through `invoice_schedules()`, which splits the due rows with `invoice_groups()` and calls the existing `_create_invoice` once per group.
-- **Group = customer + company + tax template + JCR + billing period (period from / to).** All job lines of a JCR in the same period are rows of one Sales Invoice; a different JCR, a different period, customer, company or tax template is a different invoice.
+- **Group = customer + company + tax template + JCR + billing month** (the month a period starts in). All job lines of a JCR, and both their contract and excess periods of that month (e.g. contract 1-15 Jan and excess 16-31 Jan, lines erected on different dates), are rows of one Sales Invoice. A different JCR, month, customer, company or tax template is a different invoice.
 - **Customer-wise combination is kept.** `make_combined_invoice` is unchanged (everything selected goes on one invoice). New setting *Rental Settings → Combine a Customer's JCRs on One Invoice (Automatic Billing)*: when on, the daily job puts the JCRs of one customer that fall due in the same period on one invoice. Off by default (same as before: invoices per JCR).
 - Sales Invoice posting date is the billing-cycle date: the month-end date for the "bill before month end" run (as before, due date is that date too), otherwise today. `_create_invoice` now honours the posting date it was given (it ignored it before) and sets `set_posting_time`.
 - The schedule-form button invoices the clicked period together with the other uninvoiced periods of the same JCR and period.
@@ -16,4 +16,4 @@
 
 ## Notes
 - No new DocType; one new Check field on Rental Settings (`consolidate_auto_invoices_by_customer`, default off). No patch is needed.
-- "Billing schedule" is read as the billing period: job lines of one JCR with different erection dates (so different periods) get separate invoices; use *Create Combined Invoice* to put them on one.
+- The billing month is the month of a period's start date; a contract period running over a month end belongs to the month it starts in. Several months billed in one run give one invoice per month; *Create Combined Invoice* still puts any selection on one invoice.

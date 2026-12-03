@@ -1,7 +1,7 @@
 """Multi-line JCR billing. Each JCR line owns its own billing periods."""
 import frappe
 from frappe import _
-from frappe.utils import add_days, cint, date_diff, flt, get_last_day, getdate, nowdate
+from frappe.utils import add_days, cint, date_diff, flt, get_first_day, get_last_day, getdate, nowdate
 from thinknxg_rental.services.billing import append_taxes
 from thinknxg_rental.services.utils import as_system, billable_units, get_settings
 
@@ -124,15 +124,16 @@ def _generate_periods(doc,on_demand=0,as_on=None):
 
 
 def invoice_groups(schedule_names,by_customer=False):
-    """Split billing periods into the Sales Invoices they belong on. One invoice per JCR and billing period
-    (all job lines of the JCR in that period); with by_customer the JCRs of one customer share the invoice.
-    Different customers, companies, tax templates and billing periods never share one."""
+    """Split billing periods into the Sales Invoices they belong on. One invoice per JCR and billing month: all
+    job lines of the JCR and both their contract and excess periods that start in that month (a month is the
+    billing cycle). With by_customer the JCRs of one customer share the invoice. Different customers,
+    companies, tax templates and billing months never share one."""
     names=list(dict.fromkeys(schedule_names)); groups={}
     if not names: return []
     rows=frappe.get_all("JCR Billing Schedule",filters={"name":["in",names]},fields=["name","jcr","customer","company","period_from","period_to","hire_order_contract"],order_by="period_from asc, jcr asc, name asc")
     taxes={h:frappe.db.get_value("Hire Order Contract",h,"taxes_and_charges") or "" for h in {r.hire_order_contract for r in rows}}
     for r in rows:
-        key=(r.customer,r.company,taxes.get(r.hire_order_contract,""),"" if by_customer else r.jcr,str(getdate(r.period_from)),str(getdate(r.period_to)))
+        key=(r.customer,r.company,taxes.get(r.hire_order_contract,""),"" if by_customer else r.jcr,str(getdate(r.period_from))[:7])  # billing month: contract and excess days of a month go together
         groups.setdefault(key,[]).append(r.name)
     return list(groups.values())
 
@@ -258,12 +259,12 @@ def _create_invoice(schedule_names, posting_date=None, due_date=None):
 
 @frappe.whitelist()
 def make_sales_invoice(schedule: str, posting_date: str | None = None, due_date: str | None = None):
-    """Invoice a billing period from the schedule form. Every other uninvoiced period of the same JCR and
-    billing period goes on the same Sales Invoice, as in the automatic run."""
-    row=frappe.db.get_value("JCR Billing Schedule",schedule,["jcr","period_from","period_to","sales_invoice"],as_dict=True)
+    """Invoice a billing period from the schedule form. Every other uninvoiced period of the same JCR that starts
+    in the same month goes on the same Sales Invoice, as in the automatic run."""
+    row=frappe.db.get_value("JCR Billing Schedule",schedule,["jcr","period_from","sales_invoice"],as_dict=True)
     if not row: frappe.throw(_("Billing schedule {0} not found").format(schedule))
     if row.sales_invoice: frappe.throw(_("Sales Invoice {0} already exists for this period").format(row.sales_invoice))
-    mates=frappe.get_all("JCR Billing Schedule",filters={"jcr":row.jcr,"period_from":row.period_from,"period_to":row.period_to,"status":"Pending","amount":[">",0],"sales_invoice":["in",["",None]]},pluck="name")
+    mates=frappe.get_all("JCR Billing Schedule",filters={"jcr":row.jcr,"period_from":["between",[get_first_day(row.period_from),get_last_day(row.period_from)]],"status":"Pending","amount":[">",0],"sales_invoice":["in",["",None]]},pluck="name")
     return _create_invoice(list(dict.fromkeys([schedule]+mates)),posting_date,due_date)
 
 

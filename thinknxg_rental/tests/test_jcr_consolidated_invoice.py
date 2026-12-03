@@ -95,20 +95,37 @@ class TestJCRConsolidatedInvoice(IntegrationTestCase):
 		self.assertEqual((len(rest), one in rest), (1, False))  # the other two share one new invoice; the billed one is untouched
 		self.assertEqual(frappe.db.get_value("JCR Billing Schedule", first.name, "sales_invoice"), one)
 
-	def test_billing_periods_are_separate_invoices(self):
-		a = self.jcr(["CI-A", "CI-B"])
-		b = self.jcr(["CI-C"], erection="2026-01-10")  # another period
-		jcr_billing.generate_jcr_billing(a.name, as_on=CYCLE)
-		jcr_billing.generate_jcr_billing(b.name, as_on="2026-01-24")
-		self.assertEqual((len(self.invoices(a.name)), len(self.invoices(b.name))), (1, 1))
-		self.assertNotEqual(self.invoices(a.name), self.invoices(b.name))
-		# two periods of one JCR: the contract period and the excess month
-		jcr_billing.generate_jcr_billing(a.name, as_on="2026-01-31")
+	def test_contract_and_excess_of_a_month_share_one_invoice(self):
 		both = ["in", ["Contract", "Excess"]]
-		invoices = sorted({s.sales_invoice for s in self.schedules(a.name, billing_type=both) if s.sales_invoice})
-		self.assertEqual(len(invoices), 2)
-		for inv in invoices:
-			self.assertEqual(len({(s.period_from, s.period_to) for s in self.schedules(a.name, billing_type=both, sales_invoice=inv)}), 1)
+		j = self.jcr(["CI-A", "CI-B"])
+		jcr_billing.generate_jcr_billing(j.name, as_on="2026-01-31")  # contract 1-15 Jan and excess 16-31 Jan, two job lines
+		rows = self.schedules(j.name, billing_type=both)
+		self.assertEqual((len(rows), len({r.sales_invoice for r in rows}), {r.billing_type for r in rows}), (4, 1, {"Contract", "Excess"}))
+		(inv,) = {r.sales_invoice for r in rows}
+		self.assertEqual([r.nxg_row_type for r in frappe.get_doc("Sales Invoice", inv).items], ["Title", "Contract", "Excess", "Title", "Contract", "Excess"])
+
+	def test_job_lines_erected_on_different_dates_share_the_month(self):
+		a = self.jcr(["CI-A", "CI-B"])
+		frappe.db.set_value("Job Completion Report Line", {"parent": a.name, "idx": 2}, "erection_date", "2026-01-10")
+		a.reload()
+		jcr_billing.generate_jcr_billing(a.name, invoice=0, as_on="2026-01-31")
+		jcr_billing.invoice_schedules([r.name for r in self.schedules(a.name)])
+		self.assertEqual(len(self.invoices(a.name)), 1)
+
+	def test_each_billing_month_is_its_own_invoice(self):
+		both = ["in", ["Contract", "Excess"]]
+		j = self.jcr(["CI-A", "CI-B"])
+		jcr_billing.generate_jcr_billing(j.name, as_on="2026-02-28")  # January and February in one run
+		rows = frappe.get_all("JCR Billing Schedule", filters={"jcr": j.name, "period_to": ["<=", "2026-02-28"], "billing_type": both}, fields=["sales_invoice", "period_from"])
+		months = {}
+		for r in rows:
+			months.setdefault(str(r.period_from)[:7], set()).add(r.sales_invoice)
+		self.assertEqual({m: len(v) for m, v in months.items()}, {"2026-01": 1, "2026-02": 1})
+		self.assertEqual(len(set().union(*months.values())), 2)
+		# another JCR in January: its own invoice
+		other = self.jcr(["CI-C"])
+		jcr_billing.generate_jcr_billing(other.name, as_on="2026-01-31")
+		self.assertTrue(set(self.invoices(other.name)).isdisjoint(set().union(*months.values())))
 
 	def test_repeated_run_makes_nothing_new(self):
 		j = self.jcr(["CI-A", "CI-B"])
