@@ -81,10 +81,20 @@ def _slot(period_from,billing_type):
 
 @frappe.whitelist()
 def generate_jcr_billing(jcr: str, invoice: int = 1, on_demand: int = 0, as_on: str | None = None):
-    """Create the due billing periods of a JCR. With invoice=0 only the schedules are created (they stay Pending)."""
+    """Create the due billing periods of a JCR. With invoice=0 only the schedules are created (they stay Pending).
+    With invoice=1 the due periods are invoiced together: one Sales Invoice per billing period of the JCR
+    (all its job lines), not one per job line."""
     doc=frappe.get_doc("Job Completion Report",jcr); doc.check_permission("write")
     if doc.docstatus!=1: frappe.throw(_("Submit the JCR first"))
-    created=[]
+    created,due=_generate_periods(doc,on_demand,as_on)
+    if cint(invoice) and due: invoice_schedules(due,posting_date=as_on,due_date=as_on)
+    update_jcr_progress(doc.name); return due if cint(invoice) else created
+
+
+def _generate_periods(doc,on_demand=0,as_on=None):
+    """Create/refresh the schedule rows of a submitted JCR. Returns (new rows with an amount, every Pending
+    uninvoiced row with an amount - the periods that are due to be invoiced)."""
+    created=[]; due=[]
     for line in doc.job_lines:
         schedules=get_schedules(doc.name,line.name)
         existing={}  # Excess and Final Excess are the same slot: one period starting on a given day
@@ -98,12 +108,10 @@ def generate_jcr_billing(jcr: str, invoice: int = 1, on_demand: int = 0, as_on: 
                 kept.add(row.name)
                 if row.status=="Pending" and not row.sales_invoice:
                     if getdate(row.period_to)!=getdate(p.period_to) or flt(row.job_qty)!=flt(p.qty) or row.billing_type!=p.billing_type: frappe.db.set_value("JCR Billing Schedule",row.name,{"billing_type":p.billing_type,"job_qty":p.qty,"period_to":p.period_to,"days":p.days,"contract_charge":p.contract_charge,"excess_charge":p.excess_charge,"amount":p.amount})
-                    if flt(p.amount)>0 and cint(invoice): make_sales_invoice(row.name,None,as_on); created.append(row.name)
+                    if flt(p.amount)>0: due.append(row.name)
                 continue
             schedule=_make_schedule(doc,line,p)
-            if flt(p.amount)>0:
-                if cint(invoice): make_sales_invoice(schedule.name,None,as_on)
-                created.append(schedule.name)
+            if flt(p.amount)>0: created.append(schedule.name); due.append(schedule.name)
         if line.dismantle_date:
             # all jobs are back: nothing is billed after the last return date. Periods made before the dismantle was
             # recorded that the plan no longer holds go (only Pending, never invoiced ones).
@@ -112,7 +120,33 @@ def generate_jcr_billing(jcr: str, invoice: int = 1, on_demand: int = 0, as_on: 
                 if s.name in kept or s.billing_type=="Contract" or s.sales_invoice or cint(s.billed) or s.status not in ("Pending","No Charge"): continue
                 if getdate(s.period_to)>end or _slot(s.period_from,s.billing_type) in planned:
                     frappe.delete_doc("JCR Billing Schedule",s.name,ignore_permissions=True,force=True)
-    update_jcr_progress(doc.name); return created
+    return created,due
+
+
+def invoice_groups(schedule_names,by_customer=False):
+    """Split billing periods into the Sales Invoices they belong on. One invoice per JCR and billing period
+    (all job lines of the JCR in that period); with by_customer the JCRs of one customer share the invoice.
+    Different customers, companies, tax templates and billing periods never share one."""
+    names=list(dict.fromkeys(schedule_names)); groups={}
+    if not names: return []
+    rows=frappe.get_all("JCR Billing Schedule",filters={"name":["in",names]},fields=["name","jcr","customer","company","period_from","period_to","hire_order_contract"],order_by="period_from asc, jcr asc, name asc")
+    taxes={h:frappe.db.get_value("Hire Order Contract",h,"taxes_and_charges") or "" for h in {r.hire_order_contract for r in rows}}
+    for r in rows:
+        key=(r.customer,r.company,taxes.get(r.hire_order_contract,""),"" if by_customer else r.jcr,str(getdate(r.period_from)),str(getdate(r.period_to)))
+        groups.setdefault(key,[]).append(r.name)
+    return list(groups.values())
+
+
+def invoice_schedules(schedule_names,posting_date=None,due_date=None,by_customer=False):
+    """The one entry point that turns due billing periods into Sales Invoices (daily job, JCR form, schedule form).
+    Each invoice is created under its own savepoint: if it fails nothing of it stays and the error is raised."""
+    made=[]
+    for group in invoice_groups(schedule_names,by_customer):
+        point=f"jcr_inv_{len(made)}"; frappe.db.savepoint(point)
+        try: made.append(_create_invoice(group,posting_date,due_date))
+        except Exception:
+            frappe.db.rollback(save_point=point); raise
+    return made
 
 
 def _n(value):
@@ -158,10 +192,12 @@ def _create_invoice(schedule_names, posting_date=None, due_date=None):
     """
     names=list(dict.fromkeys(schedule_names))
     if not names: frappe.throw(_("Nothing to invoice"))
-    frappe.db.sql("select name from `tabJCR Billing Schedule` where name in %s for update",[tuple(names)])  # held until commit: a second user waits, then sees the invoice
+    # held until commit: a second request waits here, and the locking read returns what the first one committed
+    taken={r[0]:r[1] for r in frappe.db.sql("select name, sales_invoice from `tabJCR Billing Schedule` where name in %s for update",[tuple(names)])}
     rows=[frappe.get_doc("JCR Billing Schedule",n) for n in names]
     for r in rows:
         r.check_permission("read")
+        r.sales_invoice=taken.get(r.name) or r.sales_invoice
         if r.sales_invoice: frappe.throw(_("Sales Invoice {0} already exists for this period").format(r.sales_invoice))
         if flt(r.amount)<=0 and not (r.status=="No Charge" and r.billing_type!="Contract" and cint(r.days)>0): frappe.throw(_("Nothing to invoice for {0}").format(r.name))
     if len({r.customer for r in rows})>1: frappe.throw(_("All JCRs on one invoice must belong to the same customer"))
@@ -178,7 +214,7 @@ def _create_invoice(schedule_names, posting_date=None, due_date=None):
     lpos={_lpo(hocs[r.jcr],r.get("hoc_amendment")) for r in rows}
     lpo=next(iter(lpos)) if len(lpos)==1 else (None,None)
     si=frappe.new_doc("Sales Invoice")
-    si.update({"po_no":lpo[0],"po_date":lpo[1],"company":first_jcr.company,"customer":first_jcr.customer,"posting_date":nowdate(),**({"due_date":getdate(due_date)} if due_date else {}),
+    si.update({"po_no":lpo[0],"po_date":lpo[1],"company":first_jcr.company,"customer":first_jcr.customer,"set_posting_time":1,"posting_date":getdate(posting_date) if posting_date else getdate(nowdate()),**({"due_date":getdate(due_date)} if due_date else {}),
                "project":first_hoc.project if len(projects)==1 else None,"cost_center":first_hoc.cost_center if len(centers)==1 else None,
                "payment_terms_template":first_hoc.payment_terms_template if len(terms)==1 and not due_date else None,
                "nxg_rental_contract":first_jcr.rental_contract if len(contracts)==1 else None,
@@ -222,8 +258,13 @@ def _create_invoice(schedule_names, posting_date=None, due_date=None):
 
 @frappe.whitelist()
 def make_sales_invoice(schedule: str, posting_date: str | None = None, due_date: str | None = None):
-    """Invoice a single billing period (used by the schedule form and the daily job)."""
-    return _create_invoice([schedule],posting_date,due_date)
+    """Invoice a billing period from the schedule form. Every other uninvoiced period of the same JCR and
+    billing period goes on the same Sales Invoice, as in the automatic run."""
+    row=frappe.db.get_value("JCR Billing Schedule",schedule,["jcr","period_from","period_to","sales_invoice"],as_dict=True)
+    if not row: frappe.throw(_("Billing schedule {0} not found").format(schedule))
+    if row.sales_invoice: frappe.throw(_("Sales Invoice {0} already exists for this period").format(row.sales_invoice))
+    mates=frappe.get_all("JCR Billing Schedule",filters={"jcr":row.jcr,"period_from":row.period_from,"period_to":row.period_to,"status":"Pending","amount":[">",0],"sales_invoice":["in",["",None]]},pluck="name")
+    return _create_invoice(list(dict.fromkeys([schedule]+mates)),posting_date,due_date)
 
 
 @frappe.whitelist()
@@ -308,16 +349,29 @@ def update_jcr_progress(jcr_name):
     doc.db_set({"status":status,"total_billed_amount":total,"billed_upto":max((getdate(r.billed_upto) for r in doc.job_lines if r.billed_upto),default=None)},update_modified=False); doc.notify_update()
 
 
-def run_daily_jcr_billing():
+def run_daily_jcr_billing(only=None):
     settings=get_settings(); today=getdate(nowdate())
     before=settings.get("jcr_bill_days_before"); before=7 if before in (None,"") else cint(before)
     month_end=getdate(get_last_day(today))
     month_end_run=bool(cint(settings.get("jcr_bill_before_month_end"))) and today==add_days(month_end,-before)
     if not cint(settings.auto_generate_jcr_billing) and not month_end_run: return
     as_on=str(month_end) if month_end_run else None  # month-end run bills the whole month as on its last day
-    for name in frappe.get_all("Job Completion Report",filters={"docstatus":1,"status":["not in",["Completed","Cancelled"]]},pluck="name"):
-        try: generate_jcr_billing(name,as_on=as_on); frappe.db.commit()
-        except Exception: frappe.db.rollback(); frappe.log_error(title=f"JCR billing failed for {name}",message=frappe.get_traceback())
+    jcrs=frappe.get_all("Job Completion Report",filters={"docstatus":1,"status":["not in",["Completed","Cancelled"]]},fields=["name","customer","company"],order_by="customer asc, name asc")
+    if only: jcrs=[j for j in jcrs if j.name in only]  # (tests / one-off runs)
+    if cint(settings.get("consolidate_auto_invoices_by_customer")):
+        # the JCRs of a customer share the invoice of a billing period; each customer is its own transaction
+        by_customer={}
+        for j in jcrs: by_customer.setdefault((j.customer,j.company),[]).append(j.name)
+        batches=list(by_customer.values())
+    else: batches=[[j.name] for j in jcrs]
+    for names in batches:
+        try:
+            due=[]
+            for n in names: due+=_generate_periods(frappe.get_doc("Job Completion Report",n),as_on=as_on)[1]
+            if due: invoice_schedules(due,posting_date=as_on,due_date=as_on,by_customer=len(names)>1)
+            for n in names: update_jcr_progress(n)
+            frappe.db.commit()
+        except Exception: frappe.db.rollback(); frappe.log_error(title=f"JCR billing failed for {', '.join(names)}",message=frappe.get_traceback())
 
 
 def _lpo(hoc, amendment=None):
