@@ -117,7 +117,7 @@ def generate_jcr_billing(jcr: str, invoice: int = 1, on_demand: int = 0, as_on: 
         kw={}
         if cint(scheduled):
             end=getdate(as_on) if as_on else max(getdate(d) for d in frappe.get_all("JCR Billing Schedule",filters={"name":["in",to_invoice]},pluck="period_to"))
-            kw={"posting_date":min(getdate(nowdate()),end),"due_date":end}
+            kw={"posting_date":end,"due_date":end}
         _create_invoice(to_invoice,**kw)
     update_jcr_progress(doc.name); return created
 
@@ -189,7 +189,7 @@ def _create_invoice(schedule_names, posting_date=None, due_date=None):
         ends=frappe.get_all("JCR Billing Schedule",filters={"name":["in",schedule_names]},pluck="period_to")
         if ends: posting_date=min(getdate(nowdate()),max(getdate(d) for d in ends))
     si=frappe.new_doc("Sales Invoice")
-    si.update({"po_no":lpo[0],"po_date":lpo[1],"company":first_jcr.company,"customer":first_jcr.customer,"posting_date":getdate(posting_date) if posting_date else nowdate(),**({"set_posting_time":1} if posting_date else {}),**({"due_date":getdate(due_date)} if due_date else {}),
+    si.update({"po_no":lpo[0],"po_date":lpo[1],"company":first_jcr.company,"customer":first_jcr.customer,"set_posting_time":1 if posting_date else 0,"posting_date":getdate(posting_date) if posting_date else nowdate(),**({"set_posting_time":1} if posting_date else {}),**({"due_date":getdate(due_date)} if due_date else {}),
                "project":first_hoc.project if len(projects)==1 else None,"cost_center":first_hoc.cost_center if len(centers)==1 else None,
                "payment_terms_template":first_hoc.payment_terms_template if len(terms)==1 and not due_date else None,
                "nxg_rental_contract":first_jcr.rental_contract if len(contracts)==1 else None,
@@ -325,7 +325,7 @@ def run_daily_jcr_billing():
     month_end=getdate(get_last_day(today))
     month_end_run=bool(cint(settings.get("jcr_bill_before_month_end"))) and today==add_days(month_end,-before)
     if not cint(settings.auto_generate_jcr_billing) and not month_end_run: return
-    as_on=str(month_end) if month_end_run else None  # month-end run bills the whole month as on its last day
+    as_on=str(month_end) if month_end_run else str(add_days(today,-today.day))  # month-end run bills the whole month as on its last day
     for name in frappe.get_all("Job Completion Report",filters={"docstatus":1,"status":["not in",["Completed","Cancelled"]]},pluck="name"):
         try: generate_jcr_billing(name,as_on=as_on,scheduled=1); frappe.db.commit()
         except Exception: frappe.db.rollback(); frappe.log_error(title=f"JCR billing failed for {name}",message=frappe.get_traceback())
