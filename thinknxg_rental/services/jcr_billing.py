@@ -326,7 +326,7 @@ def run_daily_jcr_billing():
     month_end_run=bool(cint(settings.get("jcr_bill_before_month_end"))) and today==add_days(month_end,-before)
     if not cint(settings.auto_generate_jcr_billing) and not month_end_run: return
     as_on=str(month_end) if month_end_run else str(add_days(today,-today.day))  # month-end run bills the whole month as on its last day
-    if cint(settings.get("jcr_combine_invoices")): return _run_combined(as_on)
+    if cint(settings.get("consolidate_auto_invoices_by_customer")): return _run_combined(as_on)
     for name in frappe.get_all("Job Completion Report",filters={"docstatus":1,"status":["not in",["Completed","Cancelled"]]},pluck="name"):
         try: generate_jcr_billing(name,as_on=as_on,scheduled=1); frappe.db.commit()
         except Exception: frappe.db.rollback(); frappe.log_error(title=f"JCR billing failed for {name}",message=frappe.get_traceback())
