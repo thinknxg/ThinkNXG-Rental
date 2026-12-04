@@ -220,6 +220,13 @@
    "description": "7 means the run happens 7 days before the last day of the month."
   },
   {
+   "fieldname": "jcr_combine_invoices",
+   "fieldtype": "Check",
+   "label": "Combine JCRs in One Invoice (Daily Scheduler)",
+   "default": "0",
+   "description": "Off: the scheduler makes one invoice per JCR. On: one invoice per customer, company and tax template, holding every JCR that is due."
+  },
+  {
    "fieldname": "sb_8",
    "fieldtype": "Section Break",
    "label": "Cross Hire"

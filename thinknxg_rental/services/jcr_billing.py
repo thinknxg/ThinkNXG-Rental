@@ -326,6 +326,7 @@ def run_daily_jcr_billing():
     month_end_run=bool(cint(settings.get("jcr_bill_before_month_end"))) and today==add_days(month_end,-before)
     if not cint(settings.auto_generate_jcr_billing) and not month_end_run: return
     as_on=str(month_end) if month_end_run else str(add_days(today,-today.day))  # month-end run bills the whole month as on its last day
+    if cint(settings.get("jcr_combine_invoices")): return _run_combined(as_on)
     for name in frappe.get_all("Job Completion Report",filters={"docstatus":1,"status":["not in",["Completed","Cancelled"]]},pluck="name"):
         try: generate_jcr_billing(name,as_on=as_on,scheduled=1); frappe.db.commit()
         except Exception: frappe.db.rollback(); frappe.log_error(title=f"JCR billing failed for {name}",message=frappe.get_traceback())
@@ -338,3 +339,24 @@ def _lpo(hoc, amendment=None):
         if ref:
             return ref, on or hoc.customer_reference_date
     return hoc.customer_reference or None, hoc.customer_reference_date
+
+
+
+def _run_combined(as_on):
+    """Scheduler with 'Combine JCRs': periods of every open JCR first, then one Sales Invoice per customer, company and tax template."""
+    end=getdate(as_on); ok=[]
+    for name in frappe.get_all("Job Completion Report",filters={"docstatus":1,"status":["not in",["Completed","Cancelled"]]},pluck="name"):
+        try: generate_jcr_billing(name,invoice=0,as_on=as_on); frappe.db.commit(); ok.append(name)
+        except Exception: frappe.db.rollback(); frappe.log_error(title=f"JCR billing failed for {name}",message=frappe.get_traceback())
+    if not ok: return
+    rows=frappe.get_all("JCR Billing Schedule",filters={"jcr":["in",ok],"status":"Pending","amount":[">",0]},fields=["name","jcr","customer","company","sales_invoice","billing_type","period_to"])
+    tax={}; groups={}
+    for r in rows:
+        if r.sales_invoice or not (r.billing_type=="Contract" or getdate(r.period_to)<=end): continue
+        if r.jcr not in tax:
+            hoc=frappe.db.get_value("Job Completion Report",r.jcr,"hire_order_contract")
+            tax[r.jcr]=frappe.db.get_value("Hire Order Contract",hoc,"taxes_and_charges") or ""
+        groups.setdefault((r.customer,r.company,tax[r.jcr]),[]).append(r.name)
+    for key,names in groups.items():
+        try: _create_invoice(names,posting_date=end,due_date=end); frappe.db.commit()
+        except Exception: frappe.db.rollback(); frappe.log_error(title=f"Combined JCR invoice failed for {key[0]}",message=frappe.get_traceback())
