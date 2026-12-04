@@ -32,6 +32,7 @@
   "auto_generate_jcr_billing",
   "jcr_bill_before_month_end",
   "jcr_bill_days_before",
+  "consolidate_auto_invoices_by_customer",
   "sb_8",
   "auto_submit_purchase_order",
   "sb_9",
