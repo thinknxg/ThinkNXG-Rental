@@ -184,6 +184,10 @@ def _create_invoice(schedule_names, posting_date=None, due_date=None):
     contracts={j.rental_contract for j in jcrs.values()}; projects={h.project for h in hocs.values()}; centers={h.cost_center for h in hocs.values()}; terms={h.payment_terms_template or "" for h in hocs.values()}
     lpos={_lpo(hocs[r.jcr],r.get("hoc_amendment")) for r in rows}
     lpo=next(iter(lpos)) if len(lpos)==1 else (None,None)
+    if not posting_date:
+        # manual invoices are dated at the latest billing period end, never later than today
+        ends=frappe.get_all("JCR Billing Schedule",filters={"name":["in",schedule_names]},pluck="period_to")
+        if ends: posting_date=min(getdate(nowdate()),max(getdate(d) for d in ends))
     si=frappe.new_doc("Sales Invoice")
     si.update({"po_no":lpo[0],"po_date":lpo[1],"company":first_jcr.company,"customer":first_jcr.customer,"posting_date":getdate(posting_date) if posting_date else nowdate(),**({"set_posting_time":1} if posting_date else {}),**({"due_date":getdate(due_date)} if due_date else {}),
                "project":first_hoc.project if len(projects)==1 else None,"cost_center":first_hoc.cost_center if len(centers)==1 else None,
@@ -268,7 +272,7 @@ def make_combined_invoice(jcrs: str, bill_upto: str | None = None):
     if not pending: frappe.throw(_("No billing period is due for the selected JCRs."))
     free=frappe.get_all("JCR Billing Schedule",filters={"jcr":["in",names],"status":"No Charge","billing_type":["in",["Excess","Final Excess"]],"days":[">",0]},fields=["name","sales_invoice","period_to"])
     free=[r.name for r in free if not r.sales_invoice and getdate(r.period_to)<=upto]
-    return _create_invoice(pending+free)
+    return _create_invoice(pending+free,posting_date=min(getdate(nowdate()),upto) if bill_upto else None)
 
 
 def _release_draft_invoices(names):
