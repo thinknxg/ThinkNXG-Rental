@@ -110,6 +110,7 @@ doc_events = {
 		"on_cancel": "thinknxg_rental.events.stock_entry.on_cancel",
 	},
 	"Sales Invoice": {
+                "before_insert": "thinknxg_rental.events.sales_invoice_type.autofill",
 		"validate": [
 		    "thinknxg_rental.events.sales_invoice.validate",
 		    "thinknxg_rental.events.default_terms.apply",
