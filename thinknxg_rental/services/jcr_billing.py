@@ -80,7 +80,7 @@ def _slot(period_from,billing_type):
 
 
 @frappe.whitelist()
-def generate_jcr_billing(jcr: str, invoice: int = 1, on_demand: int = 0, as_on: str | None = None, scheduled: int = 0):
+def generate_jcr_billing(jcr: str, invoice: int = 1, on_demand: int = 0, as_on: str | None = None, scheduled: int = 0, due: list | None = None):
     """Create the due billing periods of a JCR. With invoice=0 only the schedules are created (they stay Pending)."""
     doc=frappe.get_doc("Job Completion Report",jcr); doc.check_permission("write")
     if doc.docstatus!=1: frappe.throw(_("Submit the JCR first"))
@@ -98,10 +98,12 @@ def generate_jcr_billing(jcr: str, invoice: int = 1, on_demand: int = 0, as_on: 
                 kept.add(row.name)
                 if row.status=="Pending" and not row.sales_invoice:
                     if getdate(row.period_to)!=getdate(p.period_to) or flt(row.job_qty)!=flt(p.qty) or row.billing_type!=p.billing_type: frappe.db.set_value("JCR Billing Schedule",row.name,{"billing_type":p.billing_type,"job_qty":p.qty,"period_to":p.period_to,"days":p.days,"contract_charge":p.contract_charge,"excess_charge":p.excess_charge,"amount":p.amount})
+                    if flt(p.amount)>0 and isinstance(due,list): due.append(row.name)
                     if flt(p.amount)>0 and cint(invoice): to_invoice.append(row.name); created.append(row.name)
                 continue
             schedule=_make_schedule(doc,line,p)
             if flt(p.amount)>0:
+                if isinstance(due,list): due.append(schedule.name)
                 if cint(invoice): to_invoice.append(schedule.name)
                 created.append(schedule.name)
         if line.dismantle_date:
@@ -344,15 +346,15 @@ def _lpo(hoc, amendment=None):
 
 def _run_combined(as_on):
     """Scheduler with 'Combine JCRs': periods of every open JCR first, then one Sales Invoice per customer, company and tax template."""
-    end=getdate(as_on); ok=[]
+    end=getdate(as_on); ok=[]; due=[]
     for name in frappe.get_all("Job Completion Report",filters={"docstatus":1,"status":["not in",["Completed","Cancelled"]]},pluck="name"):
-        try: generate_jcr_billing(name,invoice=0,as_on=as_on); frappe.db.commit(); ok.append(name)
+        try: d=[]; generate_jcr_billing(name,invoice=0,as_on=as_on,due=d); frappe.db.commit(); ok.append(name); due.extend(d)
         except Exception: frappe.db.rollback(); frappe.log_error(title=f"JCR billing failed for {name}",message=frappe.get_traceback())
-    if not ok: return
-    rows=frappe.get_all("JCR Billing Schedule",filters={"jcr":["in",ok],"status":"Pending","amount":[">",0]},fields=["name","jcr","customer","company","sales_invoice","billing_type","period_to"])
+    if not due: return
+    rows=frappe.get_all("JCR Billing Schedule",filters={"name":["in",due],"status":"Pending","amount":[">",0]},fields=["name","jcr","customer","company","sales_invoice","billing_type","period_to"])
     tax={}; groups={}
     for r in rows:
-        if r.sales_invoice or not (r.billing_type=="Contract" or getdate(r.period_to)<=end): continue
+        if r.sales_invoice: continue
         if r.jcr not in tax:
             hoc=frappe.db.get_value("Job Completion Report",r.jcr,"hire_order_contract")
             tax[r.jcr]=frappe.db.get_value("Hire Order Contract",hoc,"taxes_and_charges") or ""
