@@ -23,6 +23,8 @@
   "included_days",
   "contract_rate",
   "contract_amount",
+  "vat_percent",
+  "vat_amount",
   "sb_129",
   "excess_rate_basis",
   "excess_rate",
@@ -213,6 +215,21 @@
    "label": "Current Rotation",
    "read_only": 1,
    "no_copy": 1
+  },
+  {
+   "fieldname": "vat_percent",
+   "fieldtype": "Percent",
+   "label": "VAT %",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "vat_amount",
+   "fieldtype": "Currency",
+   "label": "VAT",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1
   }
  ],
  "links": [],

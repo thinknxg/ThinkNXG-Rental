@@ -189,3 +189,18 @@ scheduler_events = {
 		"thinknxg_rental.services.subcontracting.compliance_alerts",
 	],
 }
+
+
+# --- Hire Order Contract: discount + VAT ---
+def _as_list(v):
+    return [] if not v else ([v] if isinstance(v, str) else list(v))
+
+_dj = dict(globals().get("doctype_js") or {})
+_dj["Hire Order Contract"] = _as_list(_dj.get("Hire Order Contract")) + ["public/js/hoc_vat.js"]
+doctype_js = _dj
+
+_de = dict(globals().get("doc_events") or {})
+_hoc = dict(_de.get("Hire Order Contract") or {})
+_hoc["validate"] = _as_list(_hoc.get("validate")) + ["thinknxg_rental.hoc_vat.calculate_vat"]
+_de["Hire Order Contract"] = _hoc
+doc_events = _de
