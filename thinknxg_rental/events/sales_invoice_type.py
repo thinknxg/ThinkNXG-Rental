@@ -33,7 +33,9 @@ def get_deal_type(doc):
     deal_type = _quotation_deal_type(doc)
     if deal_type:
         return deal_type
-    if doc.get("nxg_rental_contract"):
+    if doc.get("nxg_hoc") or doc.get("nxg_jcr") or doc.get("nxg_jcr_billing_schedule"):
+        return "Hire Order Contract"  # invoices made from a Hire Order Contract or its Job Completion Report billing
+    if doc.get("nxg_rental_contract") or doc.get("nxg_rental_billing_schedule"):
         return "Material Hire"  # Rental Contracts come from Hire Orders, which come from Material Hire quotations
     return None
 
