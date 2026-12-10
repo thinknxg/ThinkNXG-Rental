@@ -38,7 +38,15 @@
   "sb_30",
   "terms",
   "remarks",
-  "amended_from"
+  "amended_from",
+  "disc_section",
+  "disc_percentage",
+  "disc_amount",
+  "disc_col",
+  "net_total_before_disc",
+  "net_after_disc",
+  "total_vat",
+  "grand_total_incl_vat"
  ],
  "fields": [
   {
@@ -266,6 +274,49 @@
    "read_only": 1,
    "no_copy": 1,
    "print_hide": 1
+  },
+  {
+   "fieldname": "disc_section",
+   "fieldtype": "Section Break",
+   "label": "Discount and VAT"
+  },
+  {
+   "fieldname": "disc_percentage",
+   "fieldtype": "Percent",
+   "label": "Discount % (on Net Total)"
+  },
+  {
+   "fieldname": "disc_amount",
+   "fieldtype": "Currency",
+   "label": "Discount Amount"
+  },
+  {
+   "fieldname": "disc_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "net_total_before_disc",
+   "fieldtype": "Currency",
+   "label": "Net Total",
+   "read_only": 1
+  },
+  {
+   "fieldname": "net_after_disc",
+   "fieldtype": "Currency",
+   "label": "Net Total after Discount",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_vat",
+   "fieldtype": "Currency",
+   "label": "Total VAT",
+   "read_only": 1
+  },
+  {
+   "fieldname": "grand_total_incl_vat",
+   "fieldtype": "Currency",
+   "label": "Total incl. VAT",
+   "read_only": 1
   }
  ],
  "links": [

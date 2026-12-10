@@ -204,3 +204,14 @@ _hoc = dict(_de.get("Hire Order Contract") or {})
 _hoc["validate"] = _as_list(_hoc.get("validate")) + ["thinknxg_rental.hoc_vat.calculate_vat"]
 _de["Hire Order Contract"] = _hoc
 doc_events = _de
+
+# --- Hire Order: discount + VAT ---
+_dj = dict(globals().get("doctype_js") or {})
+_dj["Hire Order"] = _as_list(_dj.get("Hire Order")) + ["public/js/hoc_vat.js"]
+doctype_js = _dj
+
+_de = dict(globals().get("doc_events") or {})
+_ho = dict(_de.get("Hire Order") or {})
+_ho["validate"] = _as_list(_ho.get("validate")) + ["thinknxg_rental.hoc_vat.calculate_vat"]
+_de["Hire Order"] = _ho
+doc_events = _de

@@ -1,18 +1,20 @@
-frappe.ui.form.on("Hire Order Contract", {
-    setup(frm) {
-        frm.meta.fields.filter(f => f.fieldtype === "Table").forEach(t => {
-            if (frappe.meta.has_field(t.options, "vat_percent")) {
-                frappe.ui.form.on(t.options, {
-                    vat_percent: () => hoc_calc(cur_frm),
-                    contract_amount: () => hoc_calc(cur_frm),
-                    amount: () => hoc_calc(cur_frm),
-                    [t.fieldname + "_remove"]: () => hoc_calc(cur_frm),
-                });
-            }
-        });
-    },
-    disc_percentage(frm) { hoc_calc(frm); },
-    disc_amount(frm) { if (!flt(frm.doc.disc_percentage)) hoc_calc(frm); },
+["Hire Order Contract", "Hire Order"].forEach(dt => {
+    frappe.ui.form.on(dt, {
+        setup(frm) {
+            frm.meta.fields.filter(f => f.fieldtype === "Table").forEach(t => {
+                if (frappe.meta.has_field(t.options, "vat_percent")) {
+                    frappe.ui.form.on(t.options, {
+                        vat_percent: () => hoc_calc(cur_frm),
+                        contract_amount: () => hoc_calc(cur_frm),
+                        amount: () => hoc_calc(cur_frm),
+                        [t.fieldname + "_remove"]: () => hoc_calc(cur_frm),
+                    });
+                }
+            });
+        },
+        disc_percentage(frm) { hoc_calc(frm); },
+        disc_amount(frm) { if (!flt(frm.doc.disc_percentage)) hoc_calc(frm); },
+    });
 });
 
 function hoc_calc(frm) {
