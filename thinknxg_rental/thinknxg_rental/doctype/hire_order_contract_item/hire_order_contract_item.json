@@ -17,6 +17,7 @@
   "sb_job",
   "job_type",
   "job_type_name",
+  "description",
   "location",
   "qty",
   "cb_128",
@@ -122,6 +123,12 @@
    "label": "Job Type Name",
    "fetch_from": "job_type.item_name",
    "read_only": 1
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "in_list_view": 1,
+   "label": "Description"
   },
   {
    "fieldname": "location",
@@ -233,7 +240,7 @@
   }
  ],
  "links": [],
- "modified": "2026-10-22 18:34:44.859704",
+ "modified": "2026-12-14 12:23:53.087846",
  "modified_by": "Administrator",
  "module": "thinkNXG Rental",
  "name": "Hire Order Contract Item",
