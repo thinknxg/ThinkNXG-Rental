@@ -257,3 +257,12 @@ frappe.ui.form.on("Hire Order Contract", {
                 }, __("Actions"));
         },
 });
+
+// Item Code column on contract job rows shows only the code (e.g. SER-01), not "SER-01: Labour Cost".
+(function () {
+    const prev = frappe.form.link_formatters["Item"];
+    frappe.form.link_formatters["Item"] = function (value, doc, docfield) {
+        if (doc && (doc.doctype === "Quotation Item" || doc.doctype === "Hire Order Contract Item")) return value;
+        return prev ? prev(value, doc, docfield) : value;
+    };
+})();
