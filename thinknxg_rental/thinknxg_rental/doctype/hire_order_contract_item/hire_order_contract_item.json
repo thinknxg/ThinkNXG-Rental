@@ -128,7 +128,8 @@
    "fieldname": "description",
    "fieldtype": "Small Text",
    "in_list_view": 1,
-   "label": "Description"
+   "label": "Description",
+   "columns": 3
   },
   {
    "fieldname": "location",
