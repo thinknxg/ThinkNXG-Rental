@@ -49,7 +49,9 @@
    "label": "UOM",
    "options": "UOM",
    "in_list_view": 1,
-   "columns": 1
+   "columns": 1,
+   "fetch_from": "nxg_item_code.stock_uom",
+   "fetch_if_empty": 1
   },
   {
    "fieldname": "cb_q1",
