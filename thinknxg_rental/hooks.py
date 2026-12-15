@@ -128,6 +128,7 @@ app_include_js = [
 	"/assets/thinknxg_rental/js/sidebar_default.js",
 	"/assets/thinknxg_rental/js/rental_flow.js",
 	"/assets/thinknxg_rental/js/rental_menu.js",
+	"/assets/thinknxg_rental/js/child_table_expand.js",
 ]
 app_include_css = ["/assets/thinknxg_rental/css/thinknxg_rental.css", "/assets/thinknxg_rental/css/rental_menu.css"]
 
