@@ -197,7 +197,7 @@ frappe.provide("thinknxg_rental.child_table_expand");
 		control._nxg_expanded = dialog;
 		// the dialog does not need its own way in
 		control.$wrapper.find(".grid-custom-buttons .btn").filter(function () {
-			return $(this).text().trim() === __("Full Screen");
+			return $(this).hasClass("nxg-expand-btn");
 		}).addClass("nxg-expand-hide");
 
 		// ---- fit all columns --------------------------------------------------------------------------------
@@ -328,18 +328,43 @@ frappe.provide("thinknxg_rental.child_table_expand");
 		setTimeout(fit, 250);
 	}
 
+	// The button is our own element, not grid.add_custom_button: Frappe caches those by label, and a cached
+	// button whose grid was redrawn (saved or submitted documents, refresh_field, reset_grid) is no longer on
+	// the page. We check on every refresh, and again whenever the grid's markup changes.
+	function ensure_button(frm, fieldname) {
+		const control = frm.fields_dict && frm.fields_dict[fieldname];
+		const grid = control && control.grid;
+		if (!grid || !grid.wrapper || !grid.wrapper.length) return;
+		if (control._nxg_expanded) return;
+		if (grid.wrapper.find(".nxg-expand-btn").length) return;
+		const $btn = $(
+			`<button type="button" class="btn btn-xs btn-default btn-custom nxg-expand-btn">${__("Full Screen")}</button>`
+		).on("click", () => open(frm, fieldname));
+		const $top = grid.wrapper.find(".grid-custom-buttons").first();
+		if ($top.length) $top.prepend($btn);
+		else grid.wrapper.find(".form-grid-container").first().before($('<div class="grid-custom-buttons"></div>').append($btn));
+	}
+
 	function attach(frm) {
 		(CONFIG[frm.doctype] || []).forEach((fieldname) => {
-			const grid = frm.fields_dict[fieldname] && frm.fields_dict[fieldname].grid;
-			if (!grid || !grid.add_custom_button) return;
-			// the grid caches buttons by label, so this adds it once
-			grid.add_custom_button(__("Full Screen"), () => open(frm, fieldname), "top");
+			ensure_button(frm, fieldname);
+			const control = frm.fields_dict[fieldname];
+			if (!control || !control.$wrapper || control._nxg_btn_observer) return;
+			let t = null;
+			control._nxg_btn_observer = new MutationObserver(() => {
+				clearTimeout(t);
+				t = setTimeout(() => ensure_button(frm, fieldname), 100);
+			});
+			control._nxg_btn_observer.observe(control.$wrapper.get(0), { childList: true, subtree: true });
 		});
 	}
 
 	Object.keys(CONFIG).forEach((doctype) => {
 		frappe.ui.form.on(doctype, {
 			refresh(frm) {
+				attach(frm);
+			},
+			onload_post_render(frm) {
 				attach(frm);
 			},
 		});
