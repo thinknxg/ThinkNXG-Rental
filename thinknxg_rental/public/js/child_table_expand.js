@@ -31,20 +31,39 @@ frappe.provide("thinknxg_rental.child_table_expand");
 .nxg-expand-dialog .modal-content { height: 94vh; display: flex; flex-direction: column; }
 .nxg-expand-dialog .modal-body { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 8px 14px 0; }
 .nxg-expand-dialog .modal-body > .nxg-expand-host { height: 100%; }
+/* only the table's own control and grid-field are laid out as a column: the fields inside Frappe's row editor are not touched */
+.nxg-expand-dialog .nxg-expand-host { position: relative; }
 .nxg-expand-dialog .nxg-expand-host > .frappe-control,
-.nxg-expand-dialog .nxg-expand-host .frappe-control > .form-group,
-.nxg-expand-dialog .nxg-expand-host .grid-field { height: 100%; display: flex; flex-direction: column; min-height: 0; margin-bottom: 0; }
-.nxg-expand-dialog .nxg-expand-host .frappe-control > .form-group > .clearfix,
-.nxg-expand-dialog .nxg-expand-host .frappe-control > .form-group > .control-label,
+.nxg-expand-dialog .nxg-expand-host > .frappe-control > .form-group,
+.nxg-expand-dialog .nxg-expand-host > .frappe-control > .form-group > .grid-field,
+.nxg-expand-dialog .nxg-expand-host > .frappe-control > .grid-field { height: 100%; display: flex; flex-direction: column; min-height: 0; margin-bottom: 0; }
+.nxg-expand-dialog .nxg-expand-host > .frappe-control > .form-group > .clearfix,
+.nxg-expand-dialog .nxg-expand-host > .frappe-control > .form-group > .control-label,
 .nxg-expand-dialog .nxg-expand-host .grid-field > .control-label,
 .nxg-expand-dialog .nxg-expand-hide { display: none !important; }
-.nxg-expand-dialog .nxg-expand-host .form-grid-container { flex: 1 1 auto; min-height: 0; overflow: auto; }
-.nxg-expand-dialog .nxg-expand-host .form-grid { overflow: visible; min-width: 0; }
-.nxg-expand-dialog .nxg-expand-host .grid-heading-row { position: sticky; top: 0; z-index: 3; }
+/* heading fixed on top, rows scroll beneath it (nothing can slide under the heading); sideways scroll moves both */
+.nxg-expand-dialog .nxg-expand-host .form-grid-container { flex: 1 1 auto; min-height: 0; overflow-x: auto; overflow-y: hidden; }
+.nxg-expand-dialog .nxg-expand-host .form-grid { box-sizing: border-box; overflow: visible; min-width: 100%; width: max-content; height: 100%; display: flex; flex-direction: column; }
+.nxg-expand-dialog .nxg-expand-host .grid-heading-row { flex: 0 0 auto; }
+.nxg-expand-dialog .nxg-expand-host .grid-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+/* Frappe hides every .hidden-xs label inside a modal (".modal .hidden-xs"); buttons added by other apps, e.g. PowerPack's Bulk Selection, keep their text here */
+.nxg-expand-dialog .nxg-expand-host .btn .hidden-xs { display: inline !important; }
 /* long text wraps instead of being cut off */
 .nxg-expand-dialog .nxg-expand-host .data-row.row { height: auto; min-height: 34px; }
 .nxg-expand-dialog .nxg-expand-host .grid-static-col { height: auto; min-height: 34px; }
 .nxg-expand-dialog .nxg-expand-host .grid-static-col .static-area { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.35; height: auto; }
+/* Frappe's row editor is position:fixed against the page; inside a dialog that is clipped and its close buttons are lost.
+   Here it fills the table area of the dialog instead (heading, its buttons and the fields all visible, body scrolls). */
+.nxg-expand-dialog .nxg-expand-host .form-grid-container,
+.nxg-expand-dialog .nxg-expand-host .form-grid,
+.nxg-expand-dialog .nxg-expand-host .grid-body,
+.nxg-expand-dialog .nxg-expand-host .grid-row { position: static !important; }
+.nxg-expand-dialog .nxg-expand-host .grid-row.grid-row-open .form-in-grid {
+	position: absolute !important; inset: 0 !important; width: auto !important; max-width: none !important; height: 100% !important;
+	transform: none !important; margin: 0 !important; box-sizing: border-box; z-index: 20; display: flex; flex-direction: column; overflow: hidden !important;
+	background: var(--modal-bg, var(--fg-color, #fff));
+}
+.nxg-expand-dialog .nxg-expand-host .grid-row.grid-row-open .form-in-grid .grid-form-body { flex: 1 1 auto; min-height: 0; max-height: none !important; overflow: auto; }
 .nxg-expand-dialog .nxg-expand-footer { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 6px 14px; border-top: 1px solid var(--border-color, #ddd); }
 .nxg-expand-dialog .nxg-expand-footer .nxg-expand-note { color: var(--orange-600, #b45309); }
 `;
@@ -217,7 +236,9 @@ frappe.provide("thinknxg_rental.child_table_expand");
 			cells.forEach((c) => {
 				if (!c.getAttribute("data-fieldname")) fixed += c.getBoundingClientRect().width;
 			});
-			const avail = container.clientWidth - fixed - 2;
+			const body = grid.wrapper.find(".grid-body").get(0);
+			const bar = body ? body.offsetWidth - body.clientWidth : 0; // the rows' own vertical scrollbar
+			const avail = container.clientWidth - bar - fixed - 4; // 4: the table border
 			if (avail < 200) return;
 			const cols = column_model(frm, fieldname, grid, names).filter((c) => !(c.fieldname in manual));
 			const manual_sum = Object.keys(manual).reduce((a, k) => a + manual[k], 0);
@@ -279,6 +300,20 @@ frappe.provide("thinknxg_rental.child_table_expand");
 		};
 		dialog.$wrapper.get(0).addEventListener("mousedown", on_down, true);
 
+		// after a row editor closes, keep the row it was on clear of the sticky heading
+		const row_observer = new MutationObserver((muts) => {
+			if (!muts.some((m) => m.oldValue && m.oldValue.indexOf("grid-row-open") >= 0 && !m.target.classList.contains("grid-row-open"))) return;
+			setTimeout(() => {
+				const box = grid.wrapper.find(".grid-body").get(0);
+				const heading = grid.wrapper.find(".grid-heading-row").get(0);
+				const row = muts.map((m) => m.target).find((t) => t.classList && t.classList.contains("grid-row"));
+				if (!box || !heading || !row) return;
+				const over = heading.getBoundingClientRect().bottom - row.getBoundingClientRect().top;
+				if (over > 0) box.scrollTop = Math.max(0, box.scrollTop - over - 2);
+			}, 60);
+		});
+		row_observer.observe(grid.wrapper.get(0), { attributes: true, attributeFilter: ["class"], attributeOldValue: true, subtree: true });
+
 		const counter = frappe.utils.debounce(() => {
 			update_count();
 			refit();
@@ -294,7 +329,7 @@ frappe.provide("thinknxg_rental.child_table_expand");
 				e.stopImmediatePropagation();
 			}
 		};
-		dialog.$wrapper.get(0).addEventListener("keydown", on_key, true);
+		document.addEventListener("keydown", on_key, true);
 
 		let restored = false;
 		function restore() {
@@ -302,11 +337,12 @@ frappe.provide("thinknxg_rental.child_table_expand");
 			restored = true;
 			clearTimeout(timer);
 			observer.disconnect();
+			row_observer.disconnect();
 			if (ro) ro.disconnect();
 			$(window).off(`resize${uid}`);
 			$(document).off(uid);
 			dialog.$wrapper.off(NS);
-			dialog.$wrapper.get(0).removeEventListener("keydown", on_key, true);
+			document.removeEventListener("keydown", on_key, true);
 			dialog.$wrapper.get(0).removeEventListener("mousedown", on_down, true);
 			control._nxg_expanded = null;
 			// back where it was; the fitted widths live in the dialog's own <style>, so they go with it
@@ -326,6 +362,8 @@ frappe.provide("thinknxg_rental.child_table_expand");
 		// the dialog animates in: fit now and again once it has its final size
 		fit();
 		setTimeout(fit, 250);
+		const first_box = grid.wrapper.find(".grid-body").get(0);
+		if (first_box) first_box.scrollTop = 0;
 	}
 
 	// The button is our own element, not grid.add_custom_button: Frappe caches those by label, and a cached
