@@ -156,3 +156,17 @@
 .frappe-control[data-fieldname="job_lines"] .grid-static-col.grid-data-last[data-fieldname] { flex-grow: 1 !important; max-width: none !important; }
 .nxg-hoc-form .frappe-control[data-fieldname="items"] .grid-static-col.grid-data-last[data-fieldname] { flex-grow: 1 !important; max-width: none !important; }
 .nxg-hoc-form .frappe-control[data-fieldname="materials"] .grid-static-col.grid-data-last[data-fieldname] { flex-grow: 1 !important; max-width: none !important; }
+
+/* Full screen child table (public/js/child_table_expand.js). Everything is scoped to the dialog, so no form
+   and no other child table is restyled. The table is the form's own grid, moved into the dialog. */
+.nxg-expand-dialog .modal-dialog { max-width: 97vw; width: 97vw; margin: 2vh auto; }
+.nxg-expand-dialog .modal-content { height: 94vh; display: flex; flex-direction: column; }
+.nxg-expand-dialog .modal-body { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 8px 14px 0; }
+.nxg-expand-dialog .modal-body > .nxg-expand-host { height: 100%; }
+.nxg-expand-dialog .nxg-expand-host > .frappe-control,
+.nxg-expand-dialog .nxg-expand-host .grid-field { height: 100%; display: flex; flex-direction: column; min-height: 0; margin-bottom: 0; }
+.nxg-expand-dialog .nxg-expand-host .grid-field > .control-label { display: none; }
+.nxg-expand-dialog .nxg-expand-host .form-grid-container { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.nxg-expand-dialog .nxg-expand-host .form-grid { overflow: visible; min-width: 0; }
+.nxg-expand-dialog .nxg-expand-host .grid-heading-row { position: sticky; top: 0; z-index: 3; }
+.nxg-expand-dialog .nxg-expand-footer { display: flex; justify-content: space-between; gap: 12px; padding: 6px 14px; border-top: 1px solid var(--border-color); }
