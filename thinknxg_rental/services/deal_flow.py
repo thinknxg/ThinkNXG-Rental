@@ -239,6 +239,7 @@ def make_hire_order_from_quotation(source_name: str, target_doc=None, args=None)
                 target.append("items", {
                     "item_code": row.item_code,
                     "item_name": row.item_name,
+                    "description": row.get("description"),
                     "uom": row.uom,
                     "qty": row.qty,
                     "rate": row.rate,
@@ -275,6 +276,7 @@ def make_hire_order_contract_from_quotation(source_name: str, target_doc=None, a
             target.append("items", {
                 "job_type": row.item_code,
                 "job_type_name": row.item_name,
+                "description": row.get("description"),
                 "qty": row.qty,
                 "contract_rate": row.rate,
                 "nxg_item_code": row.item_code,
