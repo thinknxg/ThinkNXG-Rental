@@ -767,16 +767,14 @@ const NXG_QUOTE_COLUMNS_V3 = [
 frappe.ui.form.on("Quotation", {
     onload(frm) {
         try {
-            if (localStorage.getItem("nxg_quote_cols_v21") === "1") return;
+            if (localStorage.getItem("nxg_quote_cols_v22") === "1") return;
             const grid = frm.fields_dict.items && frm.fields_dict.items.grid;
             if (!grid) return;
             const us = frappe.get_user_settings("Quotation") || {};
             const gv = Object.assign({}, us.GridView || {});
             gv["Quotation Item"] = NXG_QUOTE_COLUMNS_V3;
-            frappe.model.user_settings.save("Quotation", "GridView", gv);
-            if (grid.setup_user_defined_columns) grid.setup_user_defined_columns();
-            if (grid.reset_grid) grid.reset_grid();
-            localStorage.setItem("nxg_quote_cols_v21", "1");
+            localStorage.setItem("nxg_quote_cols_v22", "1"); // set first so the reload below can only happen once
+            frappe.model.user_settings.save("Quotation", "GridView", gv).then(() => location.reload());
         } catch (e) {
             console.warn("Quotation grid layout not updated", e);
         }
