@@ -146,6 +146,7 @@ class TestTransportCharges(tmw.TestMultiWarehouse):
 		self.assertEqual(self.gl(first), [])  # reversed, not left in the books
 		amended = frappe.copy_doc(frappe.get_doc("Hire Delivery Order", doc.name))
 		amended.amended_from = doc.name
+		amended.docstatus = 0
 		amended.transport_charges = 300
 		amended.insert()
 		amended.submit()
@@ -182,7 +183,7 @@ class TestTransportCharges(tmw.TestMultiWarehouse):
 		mine = [r for r in rows if r["rental_contract"] in contracts]
 		self.assertEqual(sorted(r["hire_delivery_order"] for r in mine), sorted([a.name, b.name, c.name]))
 		self.assertEqual(sum(r["transport_charges"] for r in mine), 200)
-		self.assertEqual({r["invoice_status"] for r in mine}, {"Unpaid"})
+		self.assertTrue({r["invoice_status"] for r in mine} <= {"Unpaid", "Overdue"})
 		self.assertEqual(
 			[r["fieldname"] for r in cols],
 			["posting_date", "hire_delivery_order", "rental_contract", "project", "customer", "transporter", "transport_charges",

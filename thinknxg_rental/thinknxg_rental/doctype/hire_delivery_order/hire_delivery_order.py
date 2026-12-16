@@ -436,6 +436,9 @@ class HireDeliveryOrder(Document):
 		self.update_related()
 		transport.post(self)
 
+	def before_update_after_submit(self):
+		transport.before_update_after_submit(self)
+
 	def on_cancel(self):
 		balance = ledger.get_site_balance(self.rental_contract)
 		for d in self.items:

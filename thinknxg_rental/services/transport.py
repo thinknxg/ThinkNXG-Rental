@@ -28,9 +28,6 @@ def validate(doc):
 	charges = flt(doc.transport_charges)
 	if charges < 0:
 		frappe.throw(_("Transport Charges cannot be negative"))
-	if doc.purchase_invoice and doc.docstatus == 1 and doc.has_value_changed("transporter"):
-		frappe.throw(_("The transport invoice {0} is already posted to {1}. Cancel this Hire Delivery Order and amend it to change the transporter.").format(
-			doc.purchase_invoice, frappe.bold(doc.get_db_value("transporter"))))
 	if not charges:
 		return
 	if not doc.transporter:
@@ -48,6 +45,14 @@ def validate(doc):
 		doc.cost_center = frappe.db.get_value("Rental Contract", doc.rental_contract, "cost_center") or frappe.get_cached_value("Company", doc.company, "cost_center")
 	if doc.cost_center and frappe.db.get_value("Cost Center", doc.cost_center, "company") != doc.company:
 		frappe.throw(_("Cost Center {0} belongs to another company").format(doc.cost_center))
+
+
+def before_update_after_submit(doc):
+	"""Called from Hire Delivery Order.before_update_after_submit (validate does not run on a submitted document): once the
+	invoice is posted, the transporter it was posted to cannot be changed by editing the delivery."""
+	if doc.purchase_invoice and doc.has_value_changed("transporter"):
+		frappe.throw(_("The transport invoice {0} is already posted to {1}. Cancel this Hire Delivery Order and amend it to change the transporter.").format(
+			doc.purchase_invoice, frappe.bold(doc.get_db_value("transporter"))))
 
 
 def post(doc):
