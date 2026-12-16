@@ -24,7 +24,7 @@ def contract_amount(line):
 
 def _original(hoc, d):
 	return frappe._dict(
-		name=d.name, key=d.name, hoc_item=d.name, job_type=d.job_type, job_type_name=d.job_type_name, location=d.location, qty=flt(d.qty),
+		name=d.name, key=d.name, hoc_item=d.name, description=d.get("description"), job_type=d.job_type, job_type_name=d.job_type_name, location=d.location, qty=flt(d.qty),
 		nxg_duration=max(cint(d.nxg_duration), 1), included_days=cint(d.included_days), contract_rate=flt(d.contract_rate),
 		excess_rate_basis=d.excess_rate_basis, excess_rate=flt(d.excess_rate), contract_charge_billing=hoc.contract_charge_billing,
 		additional_charges=0, revision_no=0, amendment=None, amendment_line=None, cancelled=0, effective_date=None, original_qty=flt(d.qty),
@@ -55,7 +55,7 @@ def _apply(lines, r):
 	key = r.contract_line
 	if r.action == "ADD":
 		lines[key] = frappe._dict(
-			name=key, key=key, hoc_item=None, job_type=r.job_type, job_type_name=r.job_type_name, location=r.location, qty=flt(r.qty),
+			name=key, key=key, hoc_item=None, description=None, job_type=r.job_type, job_type_name=r.job_type_name, location=r.location, qty=flt(r.qty),
 			nxg_duration=max(cint(r.rotations), 1), included_days=cint(r.included_days), contract_rate=flt(r.contract_rate),
 			excess_rate_basis=r.excess_rate_basis, excess_rate=flt(r.excess_rate), contract_charge_billing=r.contract_charge_billing or lines.get("_default"),
 			additional_charges=flt(r.additional_charges), revision_no=cint(r.revision_no), amendment=r.parent, amendment_line=r.name, cancelled=0,

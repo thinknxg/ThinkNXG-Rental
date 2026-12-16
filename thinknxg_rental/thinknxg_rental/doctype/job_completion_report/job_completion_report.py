@@ -45,7 +45,7 @@ class JobCompletionReport(Document):
     def line_values(self, line, default_erection=None):
         erection = default_erection  # blank unless a date is passed in; the user enters the real erection date
         return {
-            "contract_item": line.name,
+            "contract_item": line.name, "description": line.get("description"),
             "job_type": line.job_type,
             "job_type_name": line.job_type_name,
             "location": line.location,

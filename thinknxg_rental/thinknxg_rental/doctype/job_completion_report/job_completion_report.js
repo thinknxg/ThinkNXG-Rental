@@ -59,7 +59,7 @@ frappe.ui.form.on("Job Completion Report", {
             frm.clear_table("job_lines");
             lines.forEach((l) => {
                 const row = frm.add_child("job_lines");
-                row.contract_item = l.name;
+                row.contract_item = l.name; row.description = l.description;
                 row.job_type = l.job_type;
                 row.job_type_name = l.job_type_name;
                 row.location = l.location;
@@ -442,7 +442,7 @@ function nxg_add_job_line(frm) {
                 const l = lines.find((x) => x.name === v.line);
                 if (!l) return;
                 const row = frm.add_child("job_lines");
-                row.contract_item = l.name;
+                row.contract_item = l.name; row.description = l.description;
                 row.job_type = l.job_type;
                 row.job_type_name = l.job_type_name;
                 row.location = l.location;

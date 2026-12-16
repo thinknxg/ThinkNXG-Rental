@@ -197,7 +197,7 @@
   },
   {
    "fieldname": "description",
-   "fieldtype": "Small Text",
+   "fieldtype": "Text Editor",
    "label": "Description",
    "in_list_view": 1,
    "columns": 2,

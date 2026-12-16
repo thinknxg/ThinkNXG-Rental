@@ -193,7 +193,7 @@ def get_open_job_lines(doc, all_lines=False):
 		if d.cancelled or (not all_lines and remaining <= 1e-6):
 			continue
 		out.append(frappe._dict(
-			idx=idx, name=d.key, job_type=d.job_type, job_type_name=d.job_type_name, location=d.location, qty=flt(d.qty),
+			idx=idx, name=d.key, description=d.get("description"), job_type=d.job_type, job_type_name=d.job_type_name, location=d.location, qty=flt(d.qty),
 			remaining=remaining, included_days=cint(d.included_days), nxg_duration=cint(d.nxg_duration),
 			contract_rate=flt(d.contract_rate), excess_rate_basis=d.excess_rate_basis, excess_rate=flt(d.excess_rate),
 			contract_charge_billing=d.contract_charge_billing, hoc_amendment=d.amendment, amendment_line=d.amendment_line,
@@ -239,7 +239,7 @@ def make_jcr(source_name: str, target_doc=None, args=None):
     target.update({"company":source.company,"hire_order_contract":source.name,"rental_contract":get_contract_for_source("Hire Order Contract",source.name),"customer":source.customer,"rental_site":source.rental_site})
     for line in lines:
         target.append("job_lines",{
-            "contract_item":line.name,"job_type":line.job_type,"job_type_name":line.job_type_name,"location":line.location,
+            "contract_item":line.name,"description":line.get("description"),"job_type":line.job_type,"job_type_name":line.job_type_name,"location":line.location,
             "job_qty":None,"nxg_contract_qty":line.get("qty"),"erection_date":None,"included_days":line.included_days,"nxg_duration":line.nxg_duration,
             "contract_end_date":None,"contract_rate":line.contract_rate,
             "contract_charge_billing":line.contract_charge_billing or source.contract_charge_billing,"excess_rate_basis":line.excess_rate_basis,
