@@ -31,7 +31,7 @@ Take a backup first (`bench --site <site> backup`). The patch runs before the Do
 returns the shared `Subcontracting` Module Def to ERPNext. It is idempotent.
 
 ## Verify
-1. `bench --site <site> console`: `frappe.get_module_app("Subcontracting")` -> `erpnext`; `frappe.get_module_app("ThinkNXG Rental Subcontracting")` -> `thinknxg_rental`
+1. `bench --site <site> console`: `from frappe.modules.utils import get_module_app; get_module_app("Subcontracting")` -> `erpnext`; `get_module_app("ThinkNXG Rental Subcontracting")` -> `thinknxg_rental`
 2. `frappe.db.get_value("DocType", "Subcontract Work Order", "module")` -> `ThinkNXG Rental Subcontracting`; `... "Subcontracting Order"` -> `Subcontracting`
 3. ERPNext: create a Subcontracting Order and Receipt (needs a subcontracted item and BOM).
 4. Rental: open Subcontract Work Order, Progress, Settlement; the Subcontracting workspace; run Subcontract Cost Analysis.
