@@ -55,7 +55,7 @@ class TestSubcontracting(tdc.TestDamageCharges):
 		return doc
 
 	def approve(self, doc):
-		sc_wo = "thinknxg_rental.subcontracting.doctype.subcontract_work_order.subcontract_work_order"
+		sc_wo = "thinknxg_rental.thinknxg_rental_subcontracting.doctype.subcontract_work_order.subcontract_work_order"
 		frappe.get_attr(f"{sc_wo}.submit_for_approval")(doc.name)
 		frappe.get_attr(f"{sc_wo}.approve")(doc.name)
 		return frappe.get_doc("Subcontract Work Order", doc.name)

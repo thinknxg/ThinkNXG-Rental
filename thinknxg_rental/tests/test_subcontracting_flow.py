@@ -11,7 +11,7 @@ from thinknxg_rental.tests import test_subcontracting as ts
 from thinknxg_rental.tests.test_multi_warehouse import bin_qty
 from thinknxg_rental.thinknxg_rental.doctype.hire_order_contract.hire_order_contract import make_rental_contract
 
-SWO = "thinknxg_rental.subcontracting.doctype.subcontract_work_order.subcontract_work_order."
+SWO = "thinknxg_rental.thinknxg_rental_subcontracting.doctype.subcontract_work_order.subcontract_work_order."
 
 
 class TestSubcontractingFlow(ts.TestSubcontracting):
@@ -206,7 +206,7 @@ class TestSubcontractingFlow(ts.TestSubcontracting):
 		w.save()
 		w = self.approve(w)
 		self.assertEqual(flt(w.advance_amount), 200)
-		pe_name = frappe.get_attr("thinknxg_rental.subcontracting.doctype.subcontract_work_order.subcontract_work_order.make_advance_payment")(w.name, 200)
+		pe_name = frappe.get_attr("thinknxg_rental.thinknxg_rental_subcontracting.doctype.subcontract_work_order.subcontract_work_order.make_advance_payment")(w.name, 200)
 		pe = frappe.get_doc("Payment Entry", pe_name)
 		self.assertEqual(pe.subcontract_work_order, w.name)
 		pe.submit()

@@ -12,7 +12,7 @@ from thinknxg_rental.command_center import registry as R
 from thinknxg_rental.services import subcontracting as sc
 
 SWO = "Subcontract Work Order"
-DOC = "thinknxg_rental.subcontracting.doctype."
+DOC = "thinknxg_rental.thinknxg_rental_subcontracting.doctype."
 
 
 def _check(doctype=SWO):
