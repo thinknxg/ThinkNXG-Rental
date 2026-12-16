@@ -791,28 +791,39 @@ frappe.ui.form.on("Quotation", {
     } catch (e) {}
 })();
 
-// The grid can draw from the DocType defaults before the saved layout is read.
-// After the form has loaded, compare the headings actually on screen: if UOM is drawn before Description, redraw from the saved layout.
-function nxg_apply_quote_layout(frm) {
+// Frappe leaves stale inline "order" values on the grid columns, so a column can be drawn in a different place
+// from where it sits in the DOM (UOM before Description). Reset each column's order to its DOM position.
+function nxg_fix_grid_order(grid) {
     try {
-        const grid = frm.fields_dict.items && frm.fields_dict.items.grid;
-        if (!grid || !grid.setup_user_defined_columns) return;
-        const heads = [...grid.wrapper.querySelectorAll(".grid-heading-row .col")].map((e) => e.innerText.trim());
-        const u = heads.findIndex((t) => t.startsWith("UOM"));
-        const d = heads.findIndex((t) => t.startsWith("Description"));
-        if (u === -1 || d === -1 || u < d) return;
-        grid.setup_user_defined_columns();
-        grid.reset_grid();
+        const root = grid && grid.wrapper && grid.wrapper[0];
+        if (!root) return;
+        root.querySelectorAll(".grid-row").forEach((r) => {
+            [...r.querySelectorAll(".col")]
+                .filter((c) => c.style.order !== "99")
+                .forEach((c, i) => {
+                    if (c.style.order !== String(i)) c.style.order = i;
+                });
+        });
     } catch (e) {
-        console.warn("Quotation layout not applied", e);
+        console.warn("Grid column order not fixed", e);
     }
+}
+
+function nxg_watch_quote_grid(frm) {
+    const grid = frm.fields_dict.items && frm.fields_dict.items.grid;
+    const root = grid && grid.wrapper && grid.wrapper[0];
+    if (!root || root.dataset.nxgOrderWatch) return;
+    root.dataset.nxgOrderWatch = "1";
+    let t = null;
+    new MutationObserver(() => {
+        clearTimeout(t);
+        t = setTimeout(() => nxg_fix_grid_order(grid), 50);
+    }).observe(root, { childList: true, subtree: true });
+    nxg_fix_grid_order(grid);
 }
 
 frappe.ui.form.on("Quotation", {
     refresh(frm) {
-        setTimeout(() => nxg_apply_quote_layout(frm), 400);
-    },
-    deal_type(frm) {
-        setTimeout(() => nxg_apply_quote_layout(frm), 400);
+        nxg_watch_quote_grid(frm);
     },
 });
