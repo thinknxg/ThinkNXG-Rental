@@ -206,6 +206,7 @@ frappe.ui.form.on("Quotation", {
             const saved = grid["Quotation Item"] || [];
             if (!saved.length) return; // no saved choice: the doctype defaults apply
             const names = saved.map((c) => c.fieldname);
+            if (names.includes("nxg_rate_basis")) return; // keep layouts that already have Rate Basis (the Material Hire order)
             if (names.includes("uom") && names.includes("nxg_period")) return;
             if (sessionStorage.getItem("nxg_quote_default_once") === "1") return; // never reload more than once
             sessionStorage.setItem("nxg_quote_default_once", "1");
@@ -766,7 +767,7 @@ const NXG_QUOTE_COLUMNS_V3 = [
 frappe.ui.form.on("Quotation", {
     onload(frm) {
         try {
-            if (localStorage.getItem("nxg_quote_cols_v20") === "1") return;
+            if (localStorage.getItem("nxg_quote_cols_v21") === "1") return;
             const grid = frm.fields_dict.items && frm.fields_dict.items.grid;
             if (!grid) return;
             const us = frappe.get_user_settings("Quotation") || {};
@@ -775,9 +776,19 @@ frappe.ui.form.on("Quotation", {
             frappe.model.user_settings.save("Quotation", "GridView", gv);
             if (grid.setup_user_defined_columns) grid.setup_user_defined_columns();
             if (grid.reset_grid) grid.reset_grid();
-            localStorage.setItem("nxg_quote_cols_v20", "1");
+            localStorage.setItem("nxg_quote_cols_v21", "1");
         } catch (e) {
             console.warn("Quotation grid layout not updated", e);
         }
     },
 });
+
+// The older Quotation Item layout handlers above are superseded by the v21 layout handler.
+// Mark them done when this file loads, before any form opens, so only the v21 handler writes the saved layout.
+(function () {
+    try {
+        ["v3", "v6", "v7", "v11", "v12", "v13", "v14"].forEach((v) => localStorage.setItem("nxg_quote_cols_" + v, "1"));
+        sessionStorage.setItem("nxg_quote_cols_v2", "1");
+        sessionStorage.setItem("nxg_quote_default_once", "1");
+    } catch (e) {}
+})();
