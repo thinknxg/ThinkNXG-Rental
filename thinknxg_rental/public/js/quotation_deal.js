@@ -790,3 +790,29 @@ frappe.ui.form.on("Quotation", {
         sessionStorage.setItem("nxg_quote_default_once", "1");
     } catch (e) {}
 })();
+
+// The grid can draw from the DocType defaults before the saved layout is read.
+// After the form has loaded, compare the headings actually on screen: if UOM is drawn before Description, redraw from the saved layout.
+function nxg_apply_quote_layout(frm) {
+    try {
+        const grid = frm.fields_dict.items && frm.fields_dict.items.grid;
+        if (!grid || !grid.setup_user_defined_columns) return;
+        const heads = [...grid.wrapper.querySelectorAll(".grid-heading-row .col")].map((e) => e.innerText.trim());
+        const u = heads.findIndex((t) => t.startsWith("UOM"));
+        const d = heads.findIndex((t) => t.startsWith("Description"));
+        if (u === -1 || d === -1 || u < d) return;
+        grid.setup_user_defined_columns();
+        grid.reset_grid();
+    } catch (e) {
+        console.warn("Quotation layout not applied", e);
+    }
+}
+
+frappe.ui.form.on("Quotation", {
+    refresh(frm) {
+        setTimeout(() => nxg_apply_quote_layout(frm), 400);
+    },
+    deal_type(frm) {
+        setTimeout(() => nxg_apply_quote_layout(frm), 400);
+    },
+});
