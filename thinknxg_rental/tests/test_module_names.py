@@ -1,5 +1,6 @@
 """The rental Subcontracting module must not share a name with ERPNext's "Subcontracting" module."""
 import frappe
+from frappe.modules.utils import get_module_app
 from frappe.tests import IntegrationTestCase
 
 MODULE = "ThinkNXG Rental Subcontracting"
@@ -22,4 +23,4 @@ class TestModuleNames(IntegrationTestCase):
 			self.skipTest("ERPNext is not installed")
 		module = frappe.get_meta("Subcontracting Receipt Supplied Item").module
 		self.assertEqual(module, "Subcontracting")
-		self.assertTrue(frappe.get_module_app(module) == "erpnext")
+		self.assertTrue(get_module_app(module) == "erpnext")
