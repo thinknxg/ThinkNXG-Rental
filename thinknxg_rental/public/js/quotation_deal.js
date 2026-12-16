@@ -245,26 +245,25 @@ frappe.ui.form.on("Quotation", {
 
 // Default layout with the three contract columns, applied once to each user's saved grid settings.
 const NXG_QUOTE_COLUMNS_V2 = [
-    { fieldname: "item_code", columns: 1 },
-    { fieldname: "item_name", columns: 1 },
-    { fieldname: "uom", columns: 1 },
-    { fieldname: "description", columns: 1 },
-    { fieldname: "nxg_weight", columns: 1 },
-    { fieldname: "nxg_length", columns: 1 },
-    { fieldname: "nxg_breadth", columns: 1 },
-    { fieldname: "nxg_height", columns: 1 },
-    { fieldname: "nxg_duration", columns: 1 },
-    { fieldname: "qty", columns: 1 },
-    { fieldname: "nxg_period", columns: 1 },
-    { fieldname: "nxg_rate_basis", columns: 1 },
-    { fieldname: "nxg_hire_days", columns: 1 },
-    { fieldname: "nxg_rate_basis_amount", columns: 1 },
-    { fieldname: "nxg_estimated_amount", columns: 1 },
-    { fieldname: "rate", columns: 1 },
-    { fieldname: "amount", columns: 1 },
-    { fieldname: "nxg_included_days", columns: 1 },
-    { fieldname: "nxg_excess_basis", columns: 1 },
-    { fieldname: "nxg_excess_rate", columns: 1 },
+    { fieldname: "item_code", width: 90, sticky: 0 },
+    { fieldname: "item_name", width: 180, sticky: 0 },
+    { fieldname: "description", width: 300, sticky: 0 },
+    { fieldname: "nxg_length", width: 70, sticky: 0 },
+    { fieldname: "nxg_breadth", width: 70, sticky: 0 },
+    { fieldname: "nxg_height", width: 70, sticky: 0 },
+    { fieldname: "nxg_duration", width: 70, sticky: 0 },
+    { fieldname: "qty", width: 80, sticky: 0 },
+    { fieldname: "uom", width: 70, sticky: 0 },
+    { fieldname: "nxg_period", width: 90, sticky: 0 },
+    { fieldname: "nxg_rate_basis", width: 100, sticky: 0 },
+    { fieldname: "rate", width: 90, sticky: 0 },
+    { fieldname: "nxg_hire_days", width: 80, sticky: 0 },
+    { fieldname: "nxg_rate_basis_amount", width: 110, sticky: 0 },
+    { fieldname: "nxg_estimated_amount", width: 120, sticky: 0 },
+    { fieldname: "amount", width: 100, sticky: 0 },
+    { fieldname: "nxg_included_days", width: 90, sticky: 0 },
+    { fieldname: "nxg_excess_basis", width: 90, sticky: 0 },
+    { fieldname: "nxg_excess_rate", width: 90, sticky: 0 },
 ];
 
 frappe.ui.form.on("Quotation", {
@@ -767,7 +766,7 @@ const NXG_QUOTE_COLUMNS_V3 = [
 frappe.ui.form.on("Quotation", {
     onload(frm) {
         try {
-            if (localStorage.getItem("nxg_quote_cols_v6") === "1") return;
+            if (localStorage.getItem("nxg_quote_cols_v20") === "1") return;
             const grid = frm.fields_dict.items && frm.fields_dict.items.grid;
             if (!grid) return;
             const us = frappe.get_user_settings("Quotation") || {};
@@ -776,7 +775,7 @@ frappe.ui.form.on("Quotation", {
             frappe.model.user_settings.save("Quotation", "GridView", gv);
             if (grid.setup_user_defined_columns) grid.setup_user_defined_columns();
             if (grid.reset_grid) grid.reset_grid();
-            localStorage.setItem("nxg_quote_cols_v6", "1");
+            localStorage.setItem("nxg_quote_cols_v20", "1");
         } catch (e) {
             console.warn("Quotation grid layout not updated", e);
         }
