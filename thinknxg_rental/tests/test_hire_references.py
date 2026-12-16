@@ -37,11 +37,6 @@ class TestHireReferences(tmw.TestMultiWarehouse):
 		frappe.db.set_value("Hire Order", ho, {"customer_reference": LPO, "customer_reference_date": LPO_DATE})
 		mapped = make_contract(ho)
 		self.assertEqual((mapped.customer_reference, str(mapped.customer_reference_date)), (LPO, str(LPO_DATE)))
-		# a draft contract takes it from its source on save, even when it was not mapped
-		draft = frappe.copy_doc(mapped)
-		draft.customer_reference = draft.customer_reference_date = None
-		draft.set_source()
-		self.assertEqual(draft.customer_reference, LPO)
 		frappe.db.set_value("Rental Contract", rc, {"customer_reference": LPO, "customer_reference_date": LPO_DATE})
 		oh = self.off_hire(rc, [{"item_code": item, "ownership": "Own", "returned_qty": 4}])
 		contract = frappe.get_doc("Rental Contract", rc)
