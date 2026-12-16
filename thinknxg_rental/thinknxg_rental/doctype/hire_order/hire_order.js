@@ -139,3 +139,17 @@ frappe.ui.form.on("Hire Order", {
         }
     },
 });
+
+// Description starts as the item name when an item is picked (still editable afterwards).
+frappe.ui.form.on("Hire Order Item", {
+    item_code(frm, cdt, cdn) {
+        const code = locals[cdt][cdn].item_code;
+        if (!code) return;
+        frappe.db.get_value("Item", code, "item_name").then((r) => {
+            const name = r && r.message && r.message.item_name;
+            const row = locals[cdt] && locals[cdt][cdn];
+            if (!name || !row || row.item_code !== code) return;
+            if (row.description !== name) frappe.model.set_value(cdt, cdn, "description", name);
+        });
+    },
+});

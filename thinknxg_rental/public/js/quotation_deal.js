@@ -828,3 +828,20 @@ frappe.ui.form.on("Quotation", {
         nxg_watch_quote_grid(frm);
     },
 });
+
+// Material Hire: the row's Description starts as the item name when an item is picked (still editable afterwards).
+// ERPNext fills the row from the server after the pick, so wait for that before writing.
+frappe.ui.form.on("Quotation Item", {
+    item_code(frm, cdt, cdn) {
+        if (!nxg_is_material_hire(frm)) return;
+        const code = locals[cdt][cdn].item_code;
+        if (!code) return;
+        const apply = () => {
+            const row = locals[cdt] && locals[cdt][cdn];
+            if (!row || row.item_code !== code || !row.item_name) return;
+            if (row.description !== row.item_name) frappe.model.set_value(cdt, cdn, "description", row.item_name);
+        };
+        frappe.after_ajax(apply);
+        setTimeout(apply, 1500); // in case the server reply lands after the first pass
+    },
+});
