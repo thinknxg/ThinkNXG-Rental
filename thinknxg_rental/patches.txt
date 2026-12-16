@@ -21,3 +21,4 @@ thinknxg_rental.patches.v2_7.claim_pro_forma_collections
 thinknxg_rental.patches.v2_10.subcontracting_inspection_status
 thinknxg_rental.patches.v2_11.hoc_amendment_traceability
 thinknxg_rental.patches.backfill_hoc_ho_vat
+thinknxg_rental.patches.add_description_to_hire_order_grid

@@ -6,6 +6,7 @@
  "field_order": [
   "item_code",
   "item_name",
+  "description",
   "uom",
   "cb_21",
   "qty",
@@ -44,6 +45,13 @@
    "label": "Item Name",
    "fetch_from": "item_code.item_name",
    "read_only": 1
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Text Editor",
+   "in_list_view": 1,
+   "columns": 3,
+   "label": "Description"
   },
   {
    "fieldname": "uom",
@@ -180,7 +188,7 @@
   }
  ],
  "links": [],
- "modified": "2026-11-16 09:00:00.000000",
+ "modified": "2026-12-16 09:46:46.072248",
  "modified_by": "Administrator",
  "module": "thinkNXG Rental",
  "name": "Hire Order Item",
