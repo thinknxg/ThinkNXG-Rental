@@ -14,9 +14,8 @@ class TestModuleNames(IntegrationTestCase):
 			self.assertEqual(frappe.local.module_app["subcontracting"], "erpnext")
 
 	def test_rental_doctypes_use_the_new_module(self):
-		modules = set(frappe.get_all("DocType", filters={"name": ["like", "Subcontract%"], "custom": 0}, pluck="module"))
-		self.assertNotIn("Subcontracting", modules - {m for m in modules if frappe.db.get_value("Module Def", m, "app_name") == "erpnext"})
 		self.assertEqual(frappe.db.get_value("DocType", "Subcontract Work Order", "module"), MODULE)
+		self.assertEqual(frappe.db.get_value("Module Def", MODULE, "app_name"), "thinknxg_rental")
 
 	def test_erpnext_doctypes_still_load_from_erpnext(self):
 		if not frappe.db.exists("DocType", "Subcontracting Receipt Supplied Item"):
