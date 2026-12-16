@@ -82,18 +82,18 @@
 .nxg-mh-quotation .frappe-control[data-fieldname="items"] .grid-static-col[data-fieldname="qty"]                   { order: 10; }
 .nxg-mh-quotation .frappe-control[data-fieldname="items"] .grid-static-col[data-fieldname="rate"]                  { order: 11; }
 
-/* Material Hire: final column order (Code, Name, UOM, Description, Weight, Qty, Rate Basis, Hire Days, Rate, Rate Basis Amount, Estimated Amount) */
+/* Material Hire: final column order (Code, Name, Description, Qty, UOM, Rate Basis, Rate, Hire Days, Rate Basis Amount, Estimated Amount, Weight) */
 .nxg-mh-quotation .frappe-control[data-fieldname="items"] .form-grid .grid-static-col[data-fieldname="item_code"] { order: 1 !important; }
 .nxg-mh-quotation .frappe-control[data-fieldname="items"] .form-grid .grid-static-col[data-fieldname="item_name"] { order: 2 !important; }
-.nxg-mh-quotation .frappe-control[data-fieldname="items"] .form-grid .grid-static-col[data-fieldname="uom"] { order: 3 !important; }
-.nxg-mh-quotation .frappe-control[data-fieldname="items"] .form-grid .grid-static-col[data-fieldname="description"] { order: 4 !important; }
-.nxg-mh-quotation .frappe-control[data-fieldname="items"] .form-grid .grid-static-col[data-fieldname="nxg_weight"] { order: 5 !important; }
-.nxg-mh-quotation .frappe-control[data-fieldname="items"] .form-grid .grid-static-col[data-fieldname="qty"] { order: 6 !important; }
-.nxg-mh-quotation .frappe-control[data-fieldname="items"] .form-grid .grid-static-col[data-fieldname="nxg_rate_basis"] { order: 7 !important; }
+.nxg-mh-quotation .frappe-control[data-fieldname="items"] .form-grid .grid-static-col[data-fieldname="uom"] { order: 5 !important; }
+.nxg-mh-quotation .frappe-control[data-fieldname="items"] .form-grid .grid-static-col[data-fieldname="description"] { order: 3 !important; }
+.nxg-mh-quotation .frappe-control[data-fieldname="items"] .form-grid .grid-static-col[data-fieldname="nxg_weight"] { order: 11 !important; }
+.nxg-mh-quotation .frappe-control[data-fieldname="items"] .form-grid .grid-static-col[data-fieldname="qty"] { order: 4 !important; }
+.nxg-mh-quotation .frappe-control[data-fieldname="items"] .form-grid .grid-static-col[data-fieldname="nxg_rate_basis"] { order: 6 !important; }
 .nxg-mh-quotation .frappe-control[data-fieldname="items"] .form-grid .grid-static-col[data-fieldname="nxg_hire_days"] { order: 8 !important; }
-.nxg-mh-quotation .frappe-control[data-fieldname="items"] .form-grid .grid-static-col[data-fieldname="rate"] { order: 9 !important; }
-.nxg-mh-quotation .frappe-control[data-fieldname="items"] .form-grid .grid-static-col[data-fieldname="nxg_rate_basis_amount"] { order: 10 !important; }
-.nxg-mh-quotation .frappe-control[data-fieldname="items"] .form-grid .grid-static-col[data-fieldname="nxg_estimated_amount"] { order: 11 !important; }
+.nxg-mh-quotation .frappe-control[data-fieldname="items"] .form-grid .grid-static-col[data-fieldname="rate"] { order: 7 !important; }
+.nxg-mh-quotation .frappe-control[data-fieldname="items"] .form-grid .grid-static-col[data-fieldname="nxg_rate_basis_amount"] { order: 9 !important; }
+.nxg-mh-quotation .frappe-control[data-fieldname="items"] .form-grid .grid-static-col[data-fieldname="nxg_estimated_amount"] { order: 10 !important; }
 
 /* Material Hire: header settings cell stays last, so header and rows line up */
 .nxg-mh-quotation .frappe-control[data-fieldname="items"] .form-grid .grid-heading-row .grid-static-col:not([data-fieldname]):last-child { order: 99 !important; }
