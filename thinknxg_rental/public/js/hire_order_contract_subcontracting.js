@@ -2,7 +2,7 @@
 frappe.ui.form.on("Hire Order Contract", {
 	refresh(frm) {
 		if (frm.doc.docstatus !== 1 || !frappe.model.can_read("Subcontract Work Order")) return;
-		const API = "thinknxg_rental.subcontracting.api.";
+		const API = "thinknxg_rental.thinknxg_rental_subcontracting.api.";
 		frm.add_custom_button(__("Subcontract Work Order"), () => frappe.call({
 			method: API + "make_subcontract_work_order", args: { hire_order_contract: frm.doc.name },
 			callback: (r) => { const doc = frappe.model.sync(r.message)[0]; frappe.set_route("Form", doc.doctype, doc.name); },

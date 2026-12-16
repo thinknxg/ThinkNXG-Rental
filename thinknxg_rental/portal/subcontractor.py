@@ -451,7 +451,7 @@ def submit_variation(work_order, variation_type, description, items=None, new_co
 def billable(work_order):
 	acc = _acc(sp.COMMERCIAL)
 	swo = _own_swo(work_order, acc)
-	from thinknxg_rental.subcontracting.doctype.subcontractor_invoice_submission.subcontractor_invoice_submission import billable_lines
+	from thinknxg_rental.thinknxg_rental_subcontracting.doctype.subcontractor_invoice_submission.subcontractor_invoice_submission import billable_lines
 
 	rows = [{"swo_item": r.name, "job_type": r.job_type, "description": r.description, "rate": r.rate, "billable_qty": r.billable_qty,
 		"accepted_qty": r.accepted_qty, "invoiced_qty": r.invoiced_qty} for r in billable_lines(swo.name).values()]

@@ -186,7 +186,7 @@ scheduler_events = {
 		"thinknxg_rental.services.jcr_billing.run_daily_jcr_billing",
 		"thinknxg_rental.services.customer_notify.rental_expiry_reminders",
 		"thinknxg_rental.thinknxg_rental.doctype.rental_pro_forma_invoice.rental_pro_forma_invoice.expire",
-		"thinknxg_rental.subcontracting.doctype.subcontract_agreement.subcontract_agreement.expire_agreements",
+		"thinknxg_rental.thinknxg_rental_subcontracting.doctype.subcontract_agreement.subcontract_agreement.expire_agreements",
 		"thinknxg_rental.services.subcontracting.compliance_alerts",
 	],
 }

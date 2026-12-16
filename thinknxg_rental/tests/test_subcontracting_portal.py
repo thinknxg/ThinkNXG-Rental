@@ -13,7 +13,7 @@ from thinknxg_rental.services import subcontracting as sc
 from thinknxg_rental.tests import test_subcontracting as ts
 from thinknxg_rental.tests.test_multi_warehouse import bin_qty
 
-D = "thinknxg_rental.subcontracting.doctype."
+D = "thinknxg_rental.thinknxg_rental_subcontracting.doctype."
 SWO = D + "subcontract_work_order.subcontract_work_order."
 AG = D + "subcontract_agreement.subcontract_agreement."
 DP = D + "subcontract_daily_progress.subcontract_daily_progress."
