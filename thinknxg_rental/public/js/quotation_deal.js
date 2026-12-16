@@ -364,7 +364,7 @@ frappe.ui.form.on("Quotation", {
             const grid = frappe.get_user_settings("Quotation", "GridView") || {};
             const names = (grid["Quotation Item"] || []).map((c) => c.fieldname);
             if (!names.length || names.includes("nxg_rate_basis")) return;
-            if (localStorage.getItem("nxg_quote_cols_v4") === "1") return;
+            return; // replaced by the nxg_quote_cols_v6 layout below
             localStorage.setItem("nxg_quote_cols_v4", "1");
             frappe.model.user_settings.save("Quotation", "GridView", { "Quotation Item": NXG_QUOTE_COLUMNS_V2 }).then(() => location.reload());
         } catch (e) {
@@ -398,7 +398,7 @@ frappe.ui.form.on("Quotation", {
             const cols = grid["Quotation Item"];
             if (!cols || !cols.length || !cols.some((c) => c.fieldname === "nxg_rate_basis")) return;
             if (cols.some((c) => c.fieldname === "nxg_rate_basis_amount" || c.fieldname === "amount")) return;
-            if (localStorage.getItem("nxg_quote_cols_v5") === "1") return;
+            return; // replaced by the nxg_quote_cols_v6 layout below
             localStorage.setItem("nxg_quote_cols_v5", "1");
             const next = cols.slice();
             const at = next.findIndex((c) => c.fieldname === "nxg_estimated_amount");
@@ -752,3 +752,33 @@ frappe.ui.form.on("Quotation Item", {
         return prev ? prev(value, doc, docfield) : value;
     };
 })();
+
+// Material Hire column order: Item Code, Item Name, Description, Quantity, UOM, Rate Basis, Rate, Hire Days, Rate Basis Amount, Estimated Amount.
+// The contract-only columns sit in between and stay hidden on Material Hire quotations.
+const NXG_QUOTE_COLUMNS_V3 = [
+    ["item_code", 90], ["item_name", 180], ["description", 300],
+    ["nxg_length", 70], ["nxg_breadth", 70], ["nxg_height", 70], ["nxg_duration", 70],
+    ["qty", 80], ["uom", 70], ["nxg_period", 90],
+    ["nxg_rate_basis", 100], ["rate", 90], ["nxg_hire_days", 80],
+    ["nxg_rate_basis_amount", 110], ["nxg_estimated_amount", 120],
+    ["amount", 100], ["nxg_included_days", 90], ["nxg_excess_basis", 90], ["nxg_excess_rate", 90],
+].map(([fieldname, width]) => ({ fieldname, width, sticky: 0 }));
+
+frappe.ui.form.on("Quotation", {
+    onload(frm) {
+        try {
+            if (localStorage.getItem("nxg_quote_cols_v6") === "1") return;
+            const grid = frm.fields_dict.items && frm.fields_dict.items.grid;
+            if (!grid) return;
+            const us = frappe.get_user_settings("Quotation") || {};
+            const gv = Object.assign({}, us.GridView || {});
+            gv["Quotation Item"] = NXG_QUOTE_COLUMNS_V3;
+            frappe.model.user_settings.save("Quotation", "GridView", gv);
+            if (grid.setup_user_defined_columns) grid.setup_user_defined_columns();
+            if (grid.reset_grid) grid.reset_grid();
+            localStorage.setItem("nxg_quote_cols_v6", "1");
+        } catch (e) {
+            console.warn("Quotation grid layout not updated", e);
+        }
+    },
+});
