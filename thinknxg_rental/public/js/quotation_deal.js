@@ -818,8 +818,9 @@ function nxg_watch_quote_grid(frm) {
     new MutationObserver(() => {
         clearTimeout(t);
         t = setTimeout(() => nxg_fix_grid_order(grid), 50);
-    }).observe(root, { childList: true, subtree: true });
+    }).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] });
     nxg_fix_grid_order(grid);
+    [300, 1000, 2500].forEach((ms) => setTimeout(() => nxg_fix_grid_order(grid), ms));
 }
 
 frappe.ui.form.on("Quotation", {
