@@ -281,7 +281,10 @@ class HireOffHireNote(Document):
 				order.append(d)
 			elif returned + lost > 1e-9:  # more than is at site: the at-site check reports it
 				d.returned_qty, d.lost_qty = flt(d.returned_qty) + returned, flt(d.lost_qty) + lost
-				d.beyond_repair_qty, d.repairable_qty = flt(d.beyond_repair_qty) + beyond_left, flt(d.repairable_qty) + repair_left
+			if not first and (beyond_left > 1e-9 or repair_left > 1e-9):
+				# more Repairable / Beyond Repair than the returned rows hold: kept on the last row, so the check refuses it
+				order[-1].beyond_repair_qty = flt(order[-1].beyond_repair_qty) + beyond_left
+				order[-1].repairable_qty = flt(order[-1].repairable_qty) + repair_left
 		self.items = order
 		for i, d in enumerate(self.items, 1):
 			d.idx = i

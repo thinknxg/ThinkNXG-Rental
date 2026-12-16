@@ -13,10 +13,11 @@ from frappe.utils import flt
 
 from thinknxg_rental.thinknxg_rental.doctype.hire_delivery_order.hire_delivery_order import get_dispatch_items
 from thinknxg_rental.thinknxg_rental.doctype.hire_off_hire_note.hire_off_hire_note import make_damage_settlement, make_inspection
-from thinknxg_rental.tests.test_multi_warehouse import TestMultiWarehouse, bin_qty
+from thinknxg_rental.tests import test_multi_warehouse as tmw
+from thinknxg_rental.tests.test_multi_warehouse import bin_qty
 
 
-class TestOffHireInspection(TestMultiWarehouse):
+class TestOffHireInspection(tmw.TestMultiWarehouse):
 	def setUp(self):
 		super().setUp()
 		old = frappe.db.get_single_value("Rental Settings", "inspection_required")
@@ -212,5 +213,5 @@ class TestOffHireInspection(TestMultiWarehouse):
 
 
 # the multi-warehouse tests are inherited for their fixtures only
-for _name in [n for n in dir(TestMultiWarehouse) if n.startswith("test_")]:
+for _name in [n for n in dir(tmw.TestMultiWarehouse) if n.startswith("test_")]:
 	setattr(TestOffHireInspection, _name, None)
