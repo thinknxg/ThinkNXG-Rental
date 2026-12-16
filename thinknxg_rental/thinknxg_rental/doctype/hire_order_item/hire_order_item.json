@@ -7,12 +7,13 @@
   "item_code",
   "item_name",
   "description",
+  "qty",
   "uom",
   "cb_21",
-  "qty",
   "rate_basis",
   "rate",
   "expected_hire_days",
+  "rate_basis_amount",
   "estimated_amount",
   "sb_22",
   "security_deposit_rate",
@@ -21,7 +22,6 @@
   "cb_23",
   "available_qty",
   "shortfall_qty",
-  "rate_basis_amount",
   "sb_charges",
   "lost_charge",
   "cb_charges",
@@ -37,33 +37,23 @@
    "options": "Item",
    "reqd": 1,
    "in_list_view": 1,
-   "columns": 2
+   "columns": 1
   },
   {
    "fieldname": "item_name",
    "fieldtype": "Data",
    "label": "Item Name",
    "fetch_from": "item_code.item_name",
-   "read_only": 1
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1
   },
   {
    "fieldname": "description",
    "fieldtype": "Text Editor",
    "in_list_view": 1,
-   "columns": 3,
+   "columns": 1,
    "label": "Description"
-  },
-  {
-   "fieldname": "uom",
-   "fieldtype": "Link",
-   "label": "UOM",
-   "options": "UOM",
-   "fetch_from": "item_code.stock_uom",
-   "read_only": 1
-  },
-  {
-   "fieldname": "cb_21",
-   "fieldtype": "Column Break"
   },
   {
    "fieldname": "qty",
@@ -72,6 +62,20 @@
    "reqd": 1,
    "in_list_view": 1,
    "columns": 1
+  },
+  {
+   "fieldname": "uom",
+   "fieldtype": "Link",
+   "label": "UOM",
+   "options": "UOM",
+   "fetch_from": "item_code.stock_uom",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "cb_21",
+   "fieldtype": "Column Break"
   },
   {
    "fieldname": "rate_basis",
@@ -86,7 +90,7 @@
    "fieldtype": "Currency",
    "label": "Hire Rate",
    "in_list_view": 1,
-   "columns": 2
+   "columns": 1
   },
   {
    "fieldname": "expected_hire_days",
@@ -96,12 +100,20 @@
    "columns": 1
   },
   {
+   "fieldname": "rate_basis_amount",
+   "fieldtype": "Currency",
+   "label": "Rate Basis Amount",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
    "fieldname": "estimated_amount",
    "fieldtype": "Currency",
    "label": "Estimated Amount",
    "read_only": 1,
    "in_list_view": 1,
-   "columns": 2
+   "columns": 1
   },
   {
    "fieldname": "sb_22",
@@ -143,14 +155,6 @@
    "no_copy": 1
   },
   {
-   "fieldname": "rate_basis_amount",
-   "fieldtype": "Currency",
-   "label": "Rate Basis Amount",
-   "read_only": 1,
-   "in_list_view": 1,
-   "columns": 1
-  },
-  {
    "fieldname": "sb_charges",
    "fieldtype": "Section Break",
    "label": "Damage and Loss Charges",
@@ -188,7 +192,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-16 09:46:46.072248",
+ "modified": "2026-12-16 11:04:45.494611",
  "modified_by": "Administrator",
  "module": "thinkNXG Rental",
  "name": "Hire Order Item",
