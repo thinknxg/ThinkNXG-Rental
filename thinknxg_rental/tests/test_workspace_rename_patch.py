@@ -16,11 +16,19 @@ def heading(name):
 class TestWorkspaceRenamePatch(IntegrationTestCase):
 	def setUp(self):
 		# put the page back the way a site had it before the rename: old name, old module, old heading
-		if frappe.db.exists("Workspace", OLD):
-			frappe.delete_doc("Workspace", OLD, force=True, ignore_permissions=True)
-		frappe.rename_doc("Workspace", NEW, OLD, force=True)
+		if frappe.db.exists("Workspace", NEW):
+			if frappe.db.exists("Workspace", OLD):
+				frappe.delete_doc("Workspace", OLD, force=True, ignore_permissions=True)
+			frappe.rename_doc("Workspace", NEW, OLD, force=True)
 		content = frappe.db.get_value("Workspace", OLD, "content").replace("Rental Subcontracting", "Subcontracting")
-		frappe.db.set_value("Workspace", OLD, {"label": OLD, "title": OLD, "module": "Subcontracting", "content": content})
+		frappe.db.set_value(
+			"Workspace", OLD, {"label": OLD, "title": OLD, "module": "Subcontracting", "content": content, "for_user": ""}
+		)
+
+	def tearDown(self):
+		# leave the shipped page behind, whatever the test did
+		frappe.db.set_value("Workspace", OLD, "for_user", "") if frappe.db.exists("Workspace", OLD) else None
+		patch.execute()
 
 	def test_rename_keeps_one_page_with_module_and_heading(self):
 		patch.execute()
