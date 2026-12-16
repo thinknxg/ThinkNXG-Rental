@@ -87,6 +87,8 @@ doc_events = {
 	"Purchase Invoice": {
 		"before_validate": "thinknxg_rental.events.subcontracting.purchase_invoice_validate",
 		"on_submit": "thinknxg_rental.events.purchase.pi_update_cross_hire",
+		# transport charges are posted as a Purchase Invoice by the Hire Delivery Order, and cancelled only through it (services/transport.py)
+		"before_cancel": "thinknxg_rental.services.transport.purchase_invoice_before_cancel",
 		"on_cancel": "thinknxg_rental.events.purchase.pi_update_cross_hire",
 	},
 	"Quotation": {

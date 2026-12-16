@@ -3,7 +3,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, flt, getdate
 
-from thinknxg_rental.services import ledger, stock
+from thinknxg_rental.services import ledger, stock, transport
 from thinknxg_rental.services import warehouses as rw
 from thinknxg_rental.services.utils import (
 	get_available_qty,
@@ -53,6 +53,7 @@ class HireDeliveryOrder(Document):
 		self.set_reserved_warehouses()
 		self.validate_items()
 		self.validate_reservation()
+		transport.validate(self)
 
 	def set_reserved_warehouses(self):
 		"""Own stock leaves from the warehouses it was reserved in. A row without a warehouse is split
@@ -433,6 +434,7 @@ class HireDeliveryOrder(Document):
 			)
 		self.add_to_contract()
 		self.update_related()
+		transport.post(self)
 
 	def on_cancel(self):
 		balance = ledger.get_site_balance(self.rental_contract)
@@ -448,6 +450,7 @@ class HireDeliveryOrder(Document):
 		ledger.delete_entries(self.doctype, self.name)
 		self.take_from_contract()
 		self.update_related()
+		transport.cancel(self)
 
 	def update_related(self):
 		from thinknxg_rental.thinknxg_rental.doctype.rental_material_reservation.rental_material_reservation import (

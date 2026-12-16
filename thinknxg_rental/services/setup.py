@@ -185,6 +185,11 @@ def get_custom_fields():
 				insert_after="nxg_cross_hire_order", depends_on="nxg_cross_hire_order"),
 			dict(fieldname="nxg_cross_hire_billing_to", label="Hire Billing To", fieldtype="Date", no_copy=1,
 				insert_after="nxg_cross_hire_billing_from", depends_on="nxg_cross_hire_order"),
+			# transport charges of a Hire Delivery Order (services/transport.py)
+			dict(fieldname="nxg_hire_delivery_order", label="Hire Delivery Order", fieldtype="Link", options="Hire Delivery Order",
+				read_only=1, no_copy=1, insert_after="nxg_cross_hire_billing_to", in_standard_filter=1, depends_on="nxg_hire_delivery_order"),
+			dict(fieldname="nxg_rental_contract", label="Rental Contract", fieldtype="Link", options="Rental Contract",
+				read_only=1, no_copy=1, insert_after="nxg_hire_delivery_order", in_standard_filter=1, depends_on="nxg_rental_contract"),
 		],
 		"Purchase Invoice Item": [
 			dict(fieldname="nxg_cross_hire_item", label="Cross Hire Equipment", fieldtype="Link", options="Item",
