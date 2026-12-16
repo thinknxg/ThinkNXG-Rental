@@ -144,7 +144,8 @@ class TestTransportCharges(tmw.TestMultiWarehouse):
 		doc.cancel()
 		self.assertEqual(frappe.db.get_value("Purchase Invoice", first, "docstatus"), 2)
 		self.assertEqual(self.gl(first), [])  # reversed, not left in the books
-		amended = frappe.copy_doc(frappe.get_doc("Hire Delivery Order", doc.name))
+		# the amend button copies without the no-copy fields (the old invoice link, stock entry ...)
+		amended = frappe.copy_doc(frappe.get_doc("Hire Delivery Order", doc.name), ignore_no_copy=False)
 		amended.amended_from = doc.name
 		amended.docstatus = 0
 		amended.transport_charges = 300
