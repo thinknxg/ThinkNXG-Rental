@@ -11,6 +11,9 @@
   "customer_name",
   "rental_site",
   "project",
+  "customer_reference",
+  "hire_order",
+  "hire_order_contract",
   "cb_71",
   "status",
   "off_hire_type",
@@ -91,7 +94,8 @@
    "label": "Rental Site",
    "options": "Rental Site",
    "fetch_from": "rental_contract.rental_site",
-   "read_only": 1
+   "read_only": 1,
+   "in_standard_filter": 1
   },
   {
    "fieldname": "project",
@@ -99,7 +103,8 @@
    "label": "Project",
    "options": "Project",
    "fetch_from": "rental_contract.project",
-   "read_only": 1
+   "read_only": 1,
+   "in_standard_filter": 1
   },
   {
    "fieldname": "cb_71",
@@ -301,6 +306,35 @@
    "no_copy": 1,
    "allow_on_submit": 0,
    "description": "Ticks every row as inspected, with nothing repairable or beyond repair."
+  },
+  {
+   "fieldname": "customer_reference",
+   "fieldtype": "Data",
+   "label": "Customer Reference / LPO",
+   "read_only": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "fetch_from": "rental_contract.customer_reference",
+   "description": "The customer's own LPO / reference, from the Hire Order or Hire Order Contract"
+  },
+  {
+   "fieldname": "hire_order",
+   "fieldtype": "Link",
+   "label": "Hire Order",
+   "options": "Hire Order",
+   "read_only": 1,
+   "in_standard_filter": 1,
+   "fetch_from": "rental_contract.hire_order",
+   "search_index": 1
+  },
+  {
+   "fieldname": "hire_order_contract",
+   "fieldtype": "Link",
+   "label": "Hire Order Contract",
+   "options": "Hire Order Contract",
+   "read_only": 1,
+   "fetch_from": "rental_contract.hire_order_contract",
+   "search_index": 1
   }
  ],
  "links": [
@@ -371,6 +405,6 @@
  "naming_rule": "By \"Naming Series\" field",
  "title_field": "customer_name",
  "show_title_field_in_link": 1,
- "search_fields": "customer_name,rental_contract,off_hire_date",
+ "search_fields": "customer_name,customer_reference,rental_site,project,rental_contract",
  "track_changes": 1
 }

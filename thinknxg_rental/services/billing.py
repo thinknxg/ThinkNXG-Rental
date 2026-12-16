@@ -161,6 +161,8 @@ def make_sales_invoice(schedule: str):
 			"posting_date": nowdate(),
 			"project": contract.project,
 			"cost_center": contract.cost_center,
+			"po_no": contract.get("customer_reference"),
+			"po_date": contract.get("customer_reference_date"),
 			"payment_terms_template": contract.payment_terms_template,
 			"nxg_rental_contract": contract.name,
 			"nxg_rental_billing_schedule": doc.name,

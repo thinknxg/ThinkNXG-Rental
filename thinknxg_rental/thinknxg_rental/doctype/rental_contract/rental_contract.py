@@ -30,12 +30,15 @@ class RentalContract(Document):
 			frappe.throw(_("Rental Source Type must be Hire Order or Hire Order Contract"))
 		if not self.source_document:
 			frappe.throw(_("Select the {0} this contract is raised from").format(self.source_type))
-		src = frappe.db.get_value(self.source_type, self.source_document, ["docstatus", "customer", "company"], as_dict=True)
+		src = frappe.db.get_value(self.source_type, self.source_document,
+			["docstatus", "customer", "company", "customer_reference", "customer_reference_date"], as_dict=True)
 		if not src or src.docstatus != 1:
 			frappe.throw(_("{0} {1} is not submitted").format(self.source_type, self.source_document))
 		if src.customer != self.customer:
 			frappe.throw(_("{0} {1} belongs to customer {2}").format(self.source_type, self.source_document, src.customer))
 		self.contract_type = SOURCE_TYPES[self.source_type]
+		# the customer's LPO travels with the contract, to its off-hire notes and invoices
+		self.customer_reference, self.customer_reference_date = src.customer_reference, src.customer_reference_date
 		if self.source_type == "Hire Order":
 			self.hire_order = self.source_document
 		else:

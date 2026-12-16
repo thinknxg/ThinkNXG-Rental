@@ -26,3 +26,4 @@ thinknxg_rental.patches.backfill_hoc_ho_vat
 thinknxg_rental.patches.add_description_to_hire_order_grid
 
 thinknxg_rental.patches.v2_12.fill_jcr_line_description
+thinknxg_rental.patches.v2_13.backfill_customer_reference

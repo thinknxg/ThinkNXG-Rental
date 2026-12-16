@@ -15,7 +15,7 @@ class HireOffHireNote(Document):
 		self._contract = frappe.get_doc("Rental Contract", self.rental_contract)
 		if self._contract.docstatus != 1 or self._contract.status in ("Completed", "Cancelled"):
 			frappe.throw(_("Contract {0} is not live").format(self.rental_contract))
-		for field in ("customer", "customer_name", "rental_site", "project"):
+		for field in ("customer", "customer_name", "rental_site", "project", "customer_reference", "hire_order", "hire_order_contract"):
 			self.set(field, self._contract.get(field))
 		self.set_last_billable_date()
 		check_request_unused(self)
