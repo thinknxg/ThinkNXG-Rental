@@ -1,7 +1,7 @@
 {
  "app": "thinknxg_rental",
  "charts": [],
- "content": "[{\"id\": \"h1\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Subcontracting</b></span>\", \"col\": 12}}, {\"id\": \"s1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Subcontract Work Orders\", \"col\": 3}}, {\"id\": \"s2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Subcontract Settlement\", \"col\": 3}}, {\"id\": \"s3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Subcontract Material Allocation\", \"col\": 3}}, {\"id\": \"s4\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Subcontract Completion Report\", \"col\": 3}}, {\"id\": \"sp\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"c0\", \"type\": \"card\", \"data\": {\"card_name\": \"Subcontracting\", \"col\": 4}}, {\"id\": \"c1\", \"type\": \"card\", \"data\": {\"card_name\": \"Subcontracting Reports\", \"col\": 4}}]",
+ "content": "[{\"id\": \"h1\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Rental Subcontracting</b></span>\", \"col\": 12}}, {\"id\": \"s1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Subcontract Work Orders\", \"col\": 3}}, {\"id\": \"s2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Subcontract Settlement\", \"col\": 3}}, {\"id\": \"s3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Subcontract Material Allocation\", \"col\": 3}}, {\"id\": \"s4\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Subcontract Completion Report\", \"col\": 3}}, {\"id\": \"sp\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"c0\", \"type\": \"card\", \"data\": {\"card_name\": \"Subcontracting\", \"col\": 4}}, {\"id\": \"c1\", \"type\": \"card\", \"data\": {\"card_name\": \"Subcontracting Reports\", \"col\": 4}}]",
  "creation": "2026-11-26 18:00:00.000000",
  "custom_blocks": [],
  "docstatus": 0,
@@ -11,7 +11,7 @@
  "icon": "tool",
  "idx": 0,
  "is_hidden": 0,
- "label": "Subcontracting",
+ "label": "Rental Subcontracting",
  "links": [
   {
    "hidden": 0,
@@ -243,7 +243,7 @@
  "modified": "2026-11-26 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "ThinkNXG Rental Subcontracting",
- "name": "Subcontracting",
+ "name": "Rental Subcontracting",
  "number_cards": [],
  "owner": "Administrator",
  "parent_page": "",
@@ -306,6 +306,6 @@
    "doc_view": "List"
   }
  ],
- "title": "Subcontracting",
+ "title": "Rental Subcontracting",
  "type": "Workspace"
 }
