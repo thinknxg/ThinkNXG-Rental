@@ -7,6 +7,7 @@
   "naming_series",
   "company",
   "hire_off_hire_note",
+  "created_from_off_hire",
   "rental_contract",
   "customer",
   "customer_name",
@@ -163,6 +164,15 @@
    "read_only": 1,
    "no_copy": 1,
    "print_hide": 1
+  },
+  {
+   "fieldname": "created_from_off_hire",
+   "fieldtype": "Check",
+   "label": "Created from Off-Hire Note",
+   "read_only": 1,
+   "no_copy": 1,
+   "default": "0",
+   "description": "Created and submitted by the Off-Hire Note, from the inspection result entered on it."
   }
  ],
  "links": [],

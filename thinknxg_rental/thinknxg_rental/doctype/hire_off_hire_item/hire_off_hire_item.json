@@ -16,6 +16,10 @@
   "received_qty",
   "returned_qty",
   "lost_qty",
+  "repairable_qty",
+  "beyond_repair_qty",
+  "good_qty",
+  "inspection_completed",
   "excess_qty",
   "pending_qty",
   "cb_67",
@@ -318,6 +322,43 @@
    "read_only": 1,
    "no_copy": 1,
    "allow_on_submit": 1
+  },
+  {
+   "fieldname": "repairable_qty",
+   "fieldtype": "Float",
+   "label": "Repairable",
+   "in_list_view": 1,
+   "columns": 1,
+   "default": "0",
+   "non_negative": 1,
+   "description": "Part of the returned quantity that needs repair. Not added to Returned."
+  },
+  {
+   "fieldname": "beyond_repair_qty",
+   "fieldtype": "Float",
+   "label": "Beyond Repair",
+   "in_list_view": 1,
+   "columns": 1,
+   "default": "0",
+   "non_negative": 1,
+   "description": "Part of the returned quantity that is beyond repair. Not added to Returned."
+  },
+  {
+   "fieldname": "good_qty",
+   "fieldtype": "Float",
+   "label": "Good",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Returned - Repairable - Beyond Repair"
+  },
+  {
+   "fieldname": "inspection_completed",
+   "fieldtype": "Check",
+   "label": "Inspected",
+   "in_list_view": 1,
+   "columns": 1,
+   "no_copy": 1,
+   "description": "Tick when this row was inspected on return. Entering a Repairable or Beyond Repair quantity ticks it."
   }
  ],
  "links": [],

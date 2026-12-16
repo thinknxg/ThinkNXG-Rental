@@ -56,7 +56,8 @@ class HireOffHireNote(Document):
 		balance = ledger.get_site_balance(self.rental_contract)
 		site = frappe.db.get_value("Rental Site", self.rental_site, ["site_warehouse", "cross_hire_site_warehouse"], as_dict=True) or frappe._dict()
 		for d in self.items:
-			if flt(d.returned_qty) < 0 or flt(d.lost_qty) < 0 or flt(d.excess_qty) < 0 or flt(d.get("received_qty")) < 0:
+			if (flt(d.returned_qty) < 0 or flt(d.lost_qty) < 0 or flt(d.excess_qty) < 0 or flt(d.get("received_qty")) < 0
+					or flt(d.repairable_qty) < 0 or flt(d.beyond_repair_qty) < 0):
 				frappe.throw(_("Row #{0}: quantities cannot be negative").format(d.idx))
 			if d.ownership != "Cross Hire":
 				d.cross_hire_order = None
@@ -96,6 +97,7 @@ class HireOffHireNote(Document):
 			d.location = rw.location_of(d.return_to_warehouse or d.target_warehouse)
 			if d.delivered_from and not d.delivery_order:
 				d.delivery_order = ledger.get_last_delivery(self.rental_contract, d.item_code, d.delivered_from)
+			self.set_inspection_result(d, prefix)
 			self.total_returned_qty += flt(d.returned_qty)
 			self.total_lost_qty += flt(d.lost_qty)
 			if flt(d.excess_qty) > 0 and d.ownership == "Cross Hire":
@@ -120,6 +122,24 @@ class HireOffHireNote(Document):
 		self.total_excess_qty = excess_total
 		remaining = sum(balance.values()) - self.total_returned_qty - self.total_lost_qty
 		self.off_hire_type = "Full" if remaining <= 1e-6 else "Partial"
+
+	def set_inspection_result(self, d, prefix):
+		"""Repairable and Beyond Repair are parts of the returned quantity, never added to it: Good is what is left.
+		Lost stays outside Returned, as before. A row with a repairable or beyond repair quantity has been inspected."""
+		returned, repairable, beyond = flt(d.returned_qty), flt(d.repairable_qty), flt(d.beyond_repair_qty)
+		if cint(self.all_returned_good):
+			repairable = beyond = 0
+			d.repairable_qty = d.beyond_repair_qty = 0
+			d.inspection_completed = 1
+		if repairable + beyond > returned + 1e-6:
+			frappe.throw(prefix + _("Repairable ({0}) + Beyond Repair ({1}) cannot be more than the Returned quantity {2}. They are part of it.").format(
+				repairable, beyond, returned))
+		if (repairable or beyond) and not cint(d.requires_inspection):
+			frappe.throw(prefix + _("{0} does not need inspection, so a Repairable or Beyond Repair quantity cannot be recorded. Turn on Inspection Required in Rental Settings, or return it to the inspection warehouse.").format(
+				frappe.bold(d.item_code)))
+		if repairable or beyond:
+			d.inspection_completed = 1
+		d.good_qty = returned - repairable - beyond
 
 	def allocate_received(self):
 		"""Rows with a Received quantity (everything that physically came back): Returned is what is at
@@ -231,6 +251,7 @@ class HireOffHireNote(Document):
 				key=lambda o: (-o[0], o[1]),
 			)
 			returned, lost, first = flt(d.returned_qty), flt(d.lost_qty), True
+			beyond_left, repair_left = flt(d.beyond_repair_qty), flt(d.repairable_qty)
 			for qty, origin in origins:
 				if returned + lost <= 1e-9:
 					break
@@ -241,6 +262,11 @@ class HireOffHireNote(Document):
 				row = d if first else self._copy_row(d)
 				row.delivered_from = origin or None
 				row.returned_qty, row.lost_qty = take_r, take_l
+				take_b = min(beyond_left, take_r)  # the inspection result goes with the returned quantity it belongs to
+				take_p = min(repair_left, take_r - take_b)
+				row.beyond_repair_qty, row.repairable_qty = take_b, take_p
+				beyond_left -= take_b
+				repair_left -= take_p
 				if flt(d.get("received_qty")) > 0:
 					# what came back stays with the row it is on: the excess with the first row
 					row.received_qty = take_r + (flt(d.excess_qty) if first else 0)
@@ -255,13 +281,14 @@ class HireOffHireNote(Document):
 				order.append(d)
 			elif returned + lost > 1e-9:  # more than is at site: the at-site check reports it
 				d.returned_qty, d.lost_qty = flt(d.returned_qty) + returned, flt(d.lost_qty) + lost
+				d.beyond_repair_qty, d.repairable_qty = flt(d.beyond_repair_qty) + beyond_left, flt(d.repairable_qty) + repair_left
 		self.items = order
 		for i, d in enumerate(self.items, 1):
 			d.idx = i
 
 	def _copy_row(self, d):
 		fields = ("item_code", "item_name", "uom", "ownership", "cross_hire_order", "supplier", "target_warehouse",
-			"return_to_warehouse", "batch_no", "serial_no", "remarks", "excess_warehouse")
+			"return_to_warehouse", "batch_no", "serial_no", "remarks", "excess_warehouse", "inspection_completed")
 		row = self.append("items", {k: d.get(k) for k in fields})
 		self.items.remove(row)
 		return row
@@ -355,9 +382,32 @@ class HireOffHireNote(Document):
 		for cho in cross_hire_orders:
 			ledger.update_cross_hire_progress(cho)
 		set_request_reference(self)
+		self.submit_inspection_if_recorded()
+
+	def submit_inspection_if_recorded(self):
+		"""Every row that needs inspection has its result entered on this note (Inspected ticked): the Rental
+		Return Inspection is made and submitted from it, by the same document and logic as a manual one, so its
+		stock movements, history and the Damage Settlement are unchanged. Otherwise the note stays Inspection Pending."""
+		rows = [d for d in self.items if cint(d.requires_inspection) and flt(d.returned_qty)]
+		if not rows or not all(cint(d.inspection_completed) for d in rows):
+			return
+		if frappe.db.exists("Rental Return Inspection", {"hire_off_hire_note": self.name, "docstatus": 1}):
+			return
+		inspection = build_inspection(self, inspection_date=self.return_date)
+		inspection.created_from_off_hire = 1
+		inspection.flags.ignore_permissions = True
+		inspection.insert()
+		inspection.submit()
+		self.db_set({"inspection_status": "Completed", "status": "Completed"})
 
 	def before_cancel(self):
 		excess.check_note_can_cancel(self)
+		# an inspection this note made from its own entries is cancelled with it; a manual one must be cancelled first, as before
+		for name in frappe.get_all("Rental Return Inspection", filters={"hire_off_hire_note": self.name, "docstatus": 1, "created_from_off_hire": 1}, pluck="name"):
+			inspection = frappe.get_doc("Rental Return Inspection", name)
+			inspection.flags.ignore_permissions = True
+			inspection.cancel()
+			self.flags.auto_inspection_cancelled = True
 
 	def on_cancel(self):
 		set_request_reference(self, completed=False)
@@ -369,6 +419,8 @@ class HireOffHireNote(Document):
 		ledger.delete_entries(self.doctype, self.name)
 		excess.cancel_registers(self)
 		self.db_set("status", "Cancelled")
+		if self.flags.auto_inspection_cancelled:
+			self.db_set("inspection_status", "Not Required")
 		ledger.update_contract_progress(self.rental_contract)
 		for cho in cross_hire_orders:
 			ledger.update_cross_hire_progress(cho)
@@ -402,12 +454,9 @@ def get_items_at_site(rental_contract: str):
 	return out
 
 
-@frappe.whitelist()
-def make_inspection(source_name: str, target_doc=None):
-	source = frappe.get_doc("Hire Off-Hire Note", source_name)
-	source.check_permission("read")
-	if source.docstatus != 1 or source.inspection_status != "Pending":
-		frappe.throw(_("This off-hire note has no inspection pending"))
+def build_inspection(source, inspection_date=None):
+	"""A Rental Return Inspection from the note's rows: Good is Returned less Repairable and Beyond Repair,
+	which are the quantities entered on the note (all Good when nothing was entered)."""
 	target = frappe.new_doc("Rental Return Inspection")
 	target.update(
 		{
@@ -417,12 +466,13 @@ def make_inspection(source_name: str, target_doc=None):
 			"customer": source.customer,
 			"customer_name": source.customer_name,
 			"rental_site": source.rental_site,
-			"inspection_date": nowdate(),
+			"inspection_date": inspection_date or nowdate(),
 			"inspector": frappe.session.user,
 		}
 	)
 	for d in source.items:
 		if cint(d.requires_inspection) and flt(d.returned_qty):
+			repairable, beyond = flt(d.get("repairable_qty")), flt(d.get("beyond_repair_qty"))
 			target.append(
 				"items",
 				{
@@ -435,11 +485,22 @@ def make_inspection(source_name: str, target_doc=None):
 					"good_warehouse": d.get("return_to_warehouse") if d.ownership != "Cross Hire" else None,
 					"delivered_from": d.get("delivered_from"),
 					"returned_qty": d.returned_qty,
-					"good_qty": d.returned_qty,
+					"good_qty": flt(d.returned_qty) - repairable - beyond,
+					"repairable_qty": repairable,
+					"damaged_qty": beyond,
 					"batch_no": d.batch_no,
 				},
 			)
 	return target
+
+
+@frappe.whitelist()
+def make_inspection(source_name: str, target_doc=None):
+	source = frappe.get_doc("Hire Off-Hire Note", source_name)
+	source.check_permission("read")
+	if source.docstatus != 1 or source.inspection_status != "Pending":
+		frappe.throw(_("This off-hire note has no inspection pending"))
+	return build_inspection(source)
 
 
 @frappe.whitelist()
