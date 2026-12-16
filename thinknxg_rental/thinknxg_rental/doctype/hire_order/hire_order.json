@@ -41,6 +41,7 @@
   "remarks",
   "amended_from",
   "disc_section",
+  "taxes_and_charges",
   "disc_percentage",
   "disc_amount",
   "disc_col",
@@ -330,6 +331,13 @@
    "label": "LPO Date",
    "in_standard_filter": 1,
    "description": "Date of the customer's LPO"
+  },
+  {
+   "fieldname": "taxes_and_charges",
+   "fieldtype": "Link",
+   "label": "Sales Taxes Template",
+   "options": "Sales Taxes and Charges Template",
+   "description": "The same template as on the Quotation. Its VAT rate starts each item row; it is passed to the Rental Contract for billing."
   }
  ],
  "links": [

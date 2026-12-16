@@ -118,13 +118,13 @@ frappe.ui.form.on("Hire Order", {
 const NXG_HO_ITEM_COLUMNS = [
     ["item_code", 90], ["item_name", 180], ["description", 300], ["qty", 80], ["uom", 70],
     ["rate_basis", 100], ["rate", 90], ["expected_hire_days", 90],
-    ["rate_basis_amount", 110], ["estimated_amount", 120],
+    ["rate_basis_amount", 110], ["estimated_amount", 120], ["vat_percent", 70], ["vat_amount", 90],
 ].map(([fieldname, width]) => ({ fieldname, width, sticky: 0 }));
 
 frappe.ui.form.on("Hire Order", {
     onload(frm) {
         try {
-            if (localStorage.getItem("nxg_ho_cols_v2") === "1") return;
+            if (localStorage.getItem("nxg_ho_cols_v3") === "1") return;
             const grid = frm.fields_dict.items && frm.fields_dict.items.grid;
             if (!grid) return;
             const us = frappe.get_user_settings("Hire Order") || {};
@@ -133,7 +133,7 @@ frappe.ui.form.on("Hire Order", {
             frappe.model.user_settings.save("Hire Order", "GridView", gv);
             if (grid.setup_user_defined_columns) grid.setup_user_defined_columns();
             if (grid.reset_grid) grid.reset_grid();
-            localStorage.setItem("nxg_ho_cols_v2", "1");
+            localStorage.setItem("nxg_ho_cols_v3", "1");
         } catch (e) {
             console.warn("Hire Order grid layout not updated", e);
         }

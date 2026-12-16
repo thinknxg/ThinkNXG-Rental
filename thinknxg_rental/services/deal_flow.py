@@ -2,6 +2,7 @@ import frappe
 from frappe import _
 from frappe.model.mapper import get_mapped_doc
 
+from thinknxg_rental.hoc_vat import set_from_quotation
 from thinknxg_rental.services.damage_charges import quotation_row_charges
 from frappe.utils import nowdate
 
@@ -248,6 +249,9 @@ def make_hire_order_from_quotation(source_name: str, target_doc=None, args=None)
                     # the quotation row's own damage and loss charges, as saved (never the profile's)
                     **quotation_row_charges(row),
                 })
+        # the quotation's discount and Sales Taxes Template, as Hire Order discount and VAT
+        target.taxes_and_charges = src.get("taxes_and_charges")
+        set_from_quotation(target, src)
 
     return _new_mapped_doc(
         source, "Hire Order", target_doc, post_process
