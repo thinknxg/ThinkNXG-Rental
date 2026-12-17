@@ -239,6 +239,8 @@ class HireDeliveryOrder(Document):
 			if d.source_warehouse != d.target_warehouse:
 				key = (d.item_code, d.source_warehouse)
 				per_bin[key] = per_bin.get(key, 0) + flt(d.qty)
+			if not d.get("customer_reference") and contract_items.get(d.item_code) and contract_items[d.item_code].get("customer_reference"):
+				d.customer_reference = contract_items[d.item_code].customer_reference
 			d.weight = flt(d.qty) * flt(get_profile(d.item_code).get("weight_per_unit"))
 			if not d.additional_item:
 				per_item[d.item_code] = per_item.get(d.item_code, 0) + flt(d.qty)
@@ -247,6 +249,8 @@ class HireDeliveryOrder(Document):
 
 		for item_code, qty in per_item.items():
 			row = contract_items[item_code]
+			if cint(row.get("line_closed")):
+				frappe.throw(_("{0} was closed on the Hire Order by an amendment and can no longer be delivered").format(frappe.bold(item_code)))
 			balance = flt(row.qty) - flt(row.dispatched_qty)
 			if qty > balance + 1e-6:
 				frappe.throw(
@@ -522,6 +526,7 @@ def get_dispatch_items(rental_contract: str, reservation: str | None = None):
 			"contract_qty": d.qty,
 			"previously_delivered": d.dispatched_qty,
 			"balance_to_deliver": pending,
+			"customer_reference": d.get("customer_reference"),
 		}
 		taken = {}
 

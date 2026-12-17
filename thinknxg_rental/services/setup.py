@@ -241,6 +241,7 @@ def get_custom_fields():
 			dict(fieldname="nxg_hire_from", label="Hire From", fieldtype="Date", read_only=1, insert_after="nxg_hire_qty"),
 			dict(fieldname="nxg_hire_to", label="Hire To", fieldtype="Date", read_only=1, insert_after="nxg_hire_from"),
 			dict(fieldname="nxg_hire_days", label="Hire Days", fieldtype="Int", read_only=1, insert_after="nxg_hire_to"),
+			dict(fieldname="nxg_customer_reference", label="Line LPO / Reference", fieldtype="Data", read_only=1, no_copy=1, insert_after="nxg_hire_days"),
 			# Job (JCR) billing rows: title / contract / excess blocks, one per JCR line and billing period.
 			dict(fieldname="nxg_jcr", label="Job Completion Report", fieldtype="Link", options="Job Completion Report", hidden=1,
 				read_only=1, no_copy=1, print_hide=1, insert_after="nxg_hire_days"),

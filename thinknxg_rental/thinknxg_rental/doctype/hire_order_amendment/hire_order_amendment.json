@@ -1,0 +1,418 @@
+{
+ "actions": [],
+ "creation": "2026-12-17 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "is_submittable": 1,
+ "modified": "2026-12-17 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "thinkNXG Rental",
+ "name": "Hire Order Amendment",
+ "owner": "Administrator",
+ "field_order": [
+  "naming_series",
+  "hire_order",
+  "rental_contract",
+  "customer",
+  "customer_name",
+  "company",
+  "cb1",
+  "amendment_date",
+  "effective_date",
+  "revision_no",
+  "previous_revision",
+  "base_revision",
+  "affects_billing",
+  "status",
+  "sb_reason",
+  "amendment_reason",
+  "sb_header",
+  "customer_reference",
+  "customer_reference_date",
+  "expected_return_date",
+  "cb_h2",
+  "billing_cycle",
+  "payment_terms_template",
+  "taxes_and_charges",
+  "remarks",
+  "sb_items",
+  "items",
+  "disc_section",
+  "apply_discount_on",
+  "disc_percentage",
+  "disc_amount",
+  "disc_col",
+  "net_total_before_disc",
+  "net_after_disc",
+  "total_vat",
+  "grand_total_incl_vat",
+  "previous_net_total",
+  "sb_appr",
+  "prepared_by",
+  "approved_by",
+  "approval_date",
+  "applied_on",
+  "cb4",
+  "rejection_reason",
+  "cancellation_reason",
+  "previous_header",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "HO-AMD-.YYYY.-.#####",
+   "default": "HO-AMD-.YYYY.-.#####",
+   "hidden": 1,
+   "set_only_once": 1,
+   "print_hide": 1
+  },
+  {
+   "fieldname": "hire_order",
+   "fieldtype": "Link",
+   "label": "Hire Order",
+   "options": "Hire Order",
+   "reqd": 1,
+   "in_standard_filter": 1,
+   "in_list_view": 1,
+   "set_only_once": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "rental_contract",
+   "fieldtype": "Link",
+   "label": "Rental Contract",
+   "options": "Rental Contract",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "label": "Customer",
+   "options": "Customer",
+   "read_only": 1
+  },
+  {
+   "fieldname": "customer_name",
+   "fieldtype": "Data",
+   "label": "Customer Name",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "amendment_date",
+   "fieldtype": "Date",
+   "label": "Amendment Date",
+   "reqd": 1,
+   "default": "Today"
+  },
+  {
+   "fieldname": "effective_date",
+   "fieldtype": "Date",
+   "label": "Effective Date",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "Billing-period start when a rate, discount, VAT or billing-cycle change is made; any later date after the last billed date otherwise"
+  },
+  {
+   "fieldname": "revision_no",
+   "fieldtype": "Int",
+   "label": "Revision No.",
+   "read_only": 1,
+   "in_list_view": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "previous_revision",
+   "fieldtype": "Link",
+   "label": "Previous Revision",
+   "options": "Hire Order Amendment",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "base_revision",
+   "fieldtype": "Int",
+   "label": "Based On Revision",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "The revision this amendment was prepared from"
+  },
+  {
+   "fieldname": "affects_billing",
+   "fieldtype": "Check",
+   "label": "Changes Billing Terms",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Rates, discount, VAT or billing cycle change: takes effect at a billing-period start"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Draft\nPending Approval\nApproved\nEffective\nSuperseded\nRejected\nCancelled",
+   "default": "Draft",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "sb_reason",
+   "fieldtype": "Section Break",
+   "label": "Reason"
+  },
+  {
+   "fieldname": "amendment_reason",
+   "fieldtype": "Small Text",
+   "label": "Amendment Reason",
+   "reqd": 1
+  },
+  {
+   "fieldname": "sb_header",
+   "fieldtype": "Section Break",
+   "label": "Order Terms (as amended)"
+  },
+  {
+   "fieldname": "customer_reference",
+   "fieldtype": "Data",
+   "label": "Customer Reference / LPO"
+  },
+  {
+   "fieldname": "customer_reference_date",
+   "fieldtype": "Date",
+   "label": "LPO Date"
+  },
+  {
+   "fieldname": "expected_return_date",
+   "fieldtype": "Date",
+   "label": "Expected Return Date"
+  },
+  {
+   "fieldname": "cb_h2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "billing_cycle",
+   "fieldtype": "Select",
+   "label": "Billing Cycle",
+   "options": "Monthly\nWeekly\nDaily"
+  },
+  {
+   "fieldname": "payment_terms_template",
+   "fieldtype": "Link",
+   "label": "Payment Terms Template",
+   "options": "Payment Terms Template"
+  },
+  {
+   "fieldname": "taxes_and_charges",
+   "fieldtype": "Link",
+   "label": "Sales Taxes and Charges Template",
+   "options": "Sales Taxes and Charges Template"
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Remarks"
+  },
+  {
+   "fieldname": "sb_items",
+   "fieldtype": "Section Break",
+   "label": "Rental Items (the whole order as amended)"
+  },
+  {
+   "fieldname": "items",
+   "fieldtype": "Table",
+   "label": "Items",
+   "options": "Hire Order Amendment Item",
+   "reqd": 1
+  },
+  {
+   "fieldname": "disc_section",
+   "fieldtype": "Section Break",
+   "label": "Discount and VAT"
+  },
+  {
+   "fieldname": "apply_discount_on",
+   "fieldtype": "Select",
+   "label": "Apply Additional Discount On",
+   "options": "Net Total\nGrand Total",
+   "default": "Net Total"
+  },
+  {
+   "fieldname": "disc_percentage",
+   "fieldtype": "Percent",
+   "label": "Discount % (on Net Total)"
+  },
+  {
+   "fieldname": "disc_amount",
+   "fieldtype": "Currency",
+   "label": "Discount Amount"
+  },
+  {
+   "fieldname": "disc_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "net_total_before_disc",
+   "fieldtype": "Currency",
+   "label": "Net Total",
+   "read_only": 1
+  },
+  {
+   "fieldname": "net_after_disc",
+   "fieldtype": "Currency",
+   "label": "Net Total after Discount",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_vat",
+   "fieldtype": "Currency",
+   "label": "Total VAT",
+   "read_only": 1
+  },
+  {
+   "fieldname": "grand_total_incl_vat",
+   "fieldtype": "Currency",
+   "label": "Total incl. VAT",
+   "read_only": 1
+  },
+  {
+   "fieldname": "previous_net_total",
+   "fieldtype": "Currency",
+   "label": "Net Total before this revision",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_appr",
+   "fieldtype": "Section Break",
+   "label": "Approval"
+  },
+  {
+   "fieldname": "prepared_by",
+   "fieldtype": "Link",
+   "label": "Prepared By",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "approved_by",
+   "fieldtype": "Link",
+   "label": "Approved By",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "approval_date",
+   "fieldtype": "Date",
+   "label": "Approval Date",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "applied_on",
+   "fieldtype": "Datetime",
+   "label": "Applied To Contract On",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "When the revision became the terms of the Rental Contract"
+  },
+  {
+   "fieldname": "cb4",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "rejection_reason",
+   "fieldtype": "Small Text",
+   "label": "Rejection Reason",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cancellation_reason",
+   "fieldtype": "Small Text",
+   "label": "Cancellation Reason",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "previous_header",
+   "fieldtype": "Code",
+   "label": "Previous Order Terms",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "options": "Hire Order Amendment",
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  }
+ ],
+ "title_field": "hire_order",
+ "search_fields": "hire_order,customer_name,status",
+ "permissions": [
+  {
+   "role": "Rental Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "delete": 0
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1
+  },
+  {
+   "role": "Rental User",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "links": []
+}

@@ -39,6 +39,8 @@
   "sb_30",
   "terms",
   "remarks",
+  "current_revision_no",
+  "current_amendment",
   "amended_from",
   "disc_section",
   "taxes_and_charges",
@@ -280,6 +282,23 @@
    "fieldname": "remarks",
    "fieldtype": "Small Text",
    "label": "Remarks"
+  },
+  {
+   "fieldname": "current_revision_no",
+   "fieldtype": "Int",
+   "label": "Current Revision",
+   "allow_on_submit": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "current_amendment",
+   "fieldtype": "Link",
+   "label": "Current Amendment",
+   "options": "Hire Order Amendment",
+   "allow_on_submit": 1,
+   "read_only": 1,
+   "no_copy": 1
   },
   {
    "fieldname": "amended_from",

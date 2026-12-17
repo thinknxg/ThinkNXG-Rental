@@ -91,7 +91,16 @@ def generate_billing(rental_contract: str, upto_date: str | None = None, only_co
 	created, guard = [], 0
 	while from_date <= limit and guard < 120:
 		guard += 1
+		# an approved Hire Order amendment due by this period's first day governs it; one that changes rates, discount, VAT or the
+		# cycle later on is applied at its own period start, so the period is cut there and never part-priced
+		from thinknxg_rental.services import ho_revisions
+
+		ho_revisions.apply_due(contract.name, from_date)
+		contract.reload()
 		period_end = getdate(get_period_end(contract, from_date))
+		change = ho_revisions.next_billing_change(contract.name)
+		if change and from_date < getdate(change) <= period_end:
+			period_end = add_days(getdate(change), -1)
 		if period_end > limit:
 			if cint(only_complete) and not off_hired:
 				break
@@ -106,9 +115,14 @@ def generate_billing(rental_contract: str, upto_date: str | None = None, only_co
 					"posting_date": nowdate(),
 					"from_date": from_date,
 					"to_date": period_end,
+					"hire_order": contract.get("hire_order"),
+					"hire_order_amendment": contract.get("current_amendment"),
+					"revision_no": contract.get("current_revision_no") or 0,
 				}
 			)
+			refs = {d.item_code: d.get("customer_reference") for d in contract.items}
 			for line in lines:
+				line["customer_reference"] = refs.get(line.get("item_code"))
 				schedule.append("items", line)
 			schedule.flags.ignore_permissions = True
 			schedule.insert()
@@ -193,8 +207,15 @@ def make_sales_invoice(schedule: str):
 				"nxg_hire_to": line.to_date,
 				"nxg_hire_days": line.days,
 				"nxg_hire_qty": line.qty,
+				"nxg_customer_reference": line.get("customer_reference"),
 			},
 		)
+	# the LPO of the invoice: the one LPO all rows carry, otherwise every distinct line LPO
+	refs = list(dict.fromkeys(line.get("customer_reference") for line in doc.items if line.get("customer_reference")))
+	if refs and not (len(refs) == 1 and all(line.get("customer_reference") == refs[0] for line in doc.items)):
+		si.po_no = ", ".join(refs)[:140]
+	elif refs:
+		si.po_no = refs[0]
 	# rental already charged on a tax invoice made from a pro forma invoice is credited, so it is not charged twice
 	from thinknxg_rental.thinknxg_rental.doctype.rental_pro_forma_invoice.rental_pro_forma_invoice import prepaid_rental
 

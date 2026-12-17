@@ -74,8 +74,13 @@ class RentalContract(Document):
 		check_duplicate_items(self)
 		total = 0
 		for d in self.items:
-			if flt(d.qty) <= 0:
+			if cint(d.get("line_closed")):
+				# closed by a Hire Order amendment: nothing more is delivered, what was delivered stays on record
+				d.qty = flt(d.dispatched_qty)
+			elif flt(d.qty) <= 0:
 				frappe.throw(_("Row #{0}: Contracted Qty must be greater than zero").format(d.idx))
+			# the contract quantity caps what is ever delivered, so it never falls below what was delivered. A Hire Order amendment
+			# that lowers the order keeps this cap: it stores the amended quantity plus the material already returned
 			if flt(d.qty) < flt(d.dispatched_qty):
 				frappe.throw(
 					_("Row #{0}: Contracted Qty cannot be less than the {1} already dispatched").format(d.idx, d.dispatched_qty)

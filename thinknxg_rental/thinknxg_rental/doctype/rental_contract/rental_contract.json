@@ -80,6 +80,8 @@
   "sb_43",
   "terms",
   "remarks",
+  "current_revision_no",
+  "current_amendment",
   "amended_from"
  ],
  "fields": [
@@ -653,6 +655,23 @@
    "fieldtype": "Small Text",
    "label": "Remarks",
    "allow_on_submit": 1
+  },
+  {
+   "fieldname": "current_revision_no",
+   "fieldtype": "Int",
+   "label": "Hire Order Revision",
+   "allow_on_submit": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "current_amendment",
+   "fieldtype": "Link",
+   "label": "Current Hire Order Amendment",
+   "options": "Hire Order Amendment",
+   "allow_on_submit": 1,
+   "read_only": 1,
+   "no_copy": 1
   },
   {
    "fieldname": "amended_from",

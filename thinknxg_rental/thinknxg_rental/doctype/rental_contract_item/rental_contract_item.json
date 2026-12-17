@@ -30,7 +30,12 @@
   "cb_charges",
   "beyond_repair_charge",
   "cb_charges2",
-  "repair_charge"
+  "repair_charge",
+  "line_closed",
+  "required_from",
+  "customer_reference",
+  "customer_reference_date",
+  "hire_order_amendment"
  ],
  "fields": [
   {
@@ -230,6 +235,44 @@
    "label": "Repair Charge per Unit",
    "non_negative": 1,
    "description": "Charged per unit returned repairable"
+  },
+  {
+   "fieldname": "line_closed",
+   "fieldtype": "Check",
+   "label": "Closed",
+   "allow_on_submit": 1,
+   "no_copy": 1,
+   "description": "Closed by a Hire Order amendment: no further reservation or delivery"
+  },
+  {
+   "fieldname": "required_from",
+   "fieldtype": "Date",
+   "label": "Required From",
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "customer_reference",
+   "fieldtype": "Data",
+   "label": "Line LPO / Reference",
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "customer_reference_date",
+   "fieldtype": "Date",
+   "label": "Line LPO Date",
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "hire_order_amendment",
+   "fieldtype": "Link",
+   "label": "Hire Order Amendment",
+   "options": "Hire Order Amendment",
+   "allow_on_submit": 1,
+   "read_only": 1,
+   "no_copy": 1
   }
  ],
  "links": [],
