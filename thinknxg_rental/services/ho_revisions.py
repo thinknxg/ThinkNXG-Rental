@@ -33,6 +33,17 @@ def _clean(v):
 	return None if v in ("", None) else v
 
 
+def same(a, b):
+	"""Header values compared as the user sees them (dates as text, numbers as numbers)."""
+	a, b = _clean(a), _clean(b)
+	if a is None or b is None:
+		return a is None and b is None
+	try:
+		return abs(flt(a) - flt(b)) < 1e-9 if not isinstance(a, str) or not isinstance(b, str) or (a.replace(".", "", 1).isdigit() and b.replace(".", "", 1).isdigit()) else a == b
+	except Exception:
+		return str(a) == str(b)
+
+
 def latest_live(hire_order):
 	return frappe.db.get_value(DT, {"hire_order": hire_order, "docstatus": 1, "status": ["in", list(LIVE)]}, ["name", "revision_no"], as_dict=True,
 		order_by="revision_no desc")
@@ -53,6 +64,11 @@ def projected(ho):
 	header = {f: ho.get(f) for f in HEADER}
 	header["net_total_before_disc"] = flt(ho.net_total_before_disc)
 	header["expected_return_date"] = ho.expected_return_date
+	contract = contract_of(ho.name)
+	if contract:
+		# the contract holds the cycle and terms actually in use (set when it was made and since adjusted)
+		cc = frappe.db.get_value("Rental Contract", contract, ["billing_cycle", "taxes_and_charges", "payment_terms_template", "end_date"], as_dict=True)
+		header["billing_cycle"] = cc.billing_cycle or header.get("billing_cycle")
 	lines = {}
 	for d in ho.items:
 		line = {f: d.get(f) for f in LINE}
@@ -145,7 +161,7 @@ def check_physical(contract, line, state=None):
 # ------------------------------------------------------------------------------------------------ applying
 def header_changed(a):
 	before = json.loads(a.previous_header or "{}")
-	return {f for f in HEADER if _clean(before.get(f)) != _clean(a.get(f)) and not (f in ("disc_percentage", "disc_amount") and flt(before.get(f)) == flt(a.get(f)))}
+	return {f for f in HEADER if not same(before.get(f), a.get(f))}
 
 
 def changes_billing_terms(a):
@@ -192,20 +208,26 @@ def apply(name):
 				row.rate = flt(d.rate)
 		else:
 			c.append("items", dict(values, item_code=d.item_code, item_name=d.item_name, uom=d.uom, replacement_value=flt(d.replacement_value)))
-	c.taxes_and_charges = a.taxes_and_charges
-	c.payment_terms_template = a.payment_terms_template
-	if a.expected_return_date and getdate(a.expected_return_date) != getdate(c.end_date):
+	changed = header_changed(a)
+	if "taxes_and_charges" in changed:
+		c.taxes_and_charges = a.taxes_and_charges
+	if "payment_terms_template" in changed:
+		c.payment_terms_template = a.payment_terms_template
+	if "expected_return_date" in changed and a.expected_return_date and getdate(a.expected_return_date) != getdate(c.end_date):
 		c.append("extensions", {"extension_date": nowdate(), "previous_end_date": c.end_date, "new_end_date": a.expected_return_date,
 			"extended_by": frappe.session.user, "remarks": _("Hire Order Amendment {0}").format(a.name)})
 		c.end_date = a.expected_return_date
 	c.save()
 	pct = flt(a.disc_percentage)
-	frappe.db.set_value("Rental Contract", c.name, {
-		"customer_reference": a.customer_reference, "customer_reference_date": a.customer_reference_date, "billing_cycle": a.billing_cycle or c.billing_cycle,
-		"contract_discount_on": a.apply_discount_on or "Net Total", "contract_discount_percentage": pct,
-		"contract_discount_amount": 0 if pct else flt(a.disc_amount), "contract_estimated_net_total": flt(a.net_total_before_disc),
-		"current_revision_no": cint(a.revision_no), "current_amendment": a.name}, update_modified=False)
-	if a.billing_cycle and a.billing_cycle != c.billing_cycle:
+	values = {"contract_estimated_net_total": flt(a.net_total_before_disc), "current_revision_no": cint(a.revision_no), "current_amendment": a.name}
+	if "customer_reference" in changed or "customer_reference_date" in changed:
+		values.update(customer_reference=a.customer_reference, customer_reference_date=a.customer_reference_date)
+	if changed & {"apply_discount_on", "disc_percentage", "disc_amount"}:
+		values.update(contract_discount_on=a.apply_discount_on or "Net Total", contract_discount_percentage=pct, contract_discount_amount=0 if pct else flt(a.disc_amount))
+	if "billing_cycle" in changed and a.billing_cycle:
+		values["billing_cycle"] = a.billing_cycle
+	frappe.db.set_value("Rental Contract", c.name, values, update_modified=False)
+	if "billing_cycle" in changed and a.billing_cycle:
 		from thinknxg_rental.services.billing import set_billing_pointers
 
 		c.reload()

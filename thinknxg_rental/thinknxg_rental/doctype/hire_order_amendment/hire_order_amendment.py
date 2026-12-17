@@ -178,8 +178,7 @@ class HireOrderAmendment(Document):
 
 	def on_submit(self):
 		# an approved revision whose date has come is applied now; otherwise the daily job or the next billing run applies it
-		if getdate(self.effective_date) <= getdate(nowdate()):
-			rev.apply(self.name)
+		rev.apply_due(self.rental_contract)
 
 	def before_cancel(self):
 		if self.applied_on and not self.flags.ignore_applied_check:
