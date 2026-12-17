@@ -9,6 +9,7 @@ from frappe import _
 from frappe.utils import add_days, add_months, cint, date_diff, flt, formatdate, get_last_day, getdate, nowdate
 
 from thinknxg_rental.services import ledger
+from thinknxg_rental.services import contract_discount as contract_discount_service
 from thinknxg_rental.services.utils import BASIS_FACTOR, BASIS_UOM, as_system, billable_units, get_settings, require_setting
 
 
@@ -197,12 +198,15 @@ def make_sales_invoice(schedule: str):
 	# rental already charged on a tax invoice made from a pro forma invoice is credited, so it is not charged twice
 	from thinknxg_rental.thinknxg_rental.doctype.rental_pro_forma_invoice.rental_pro_forma_invoice import prepaid_rental
 
-	credit = min(prepaid_rental(contract.name), sum(flt(line.billable_units) * flt(line.rate) for line in doc.items))
+	gross = sum(flt(line.billable_units) * flt(line.rate) for line in doc.items)
+	credit = min(prepaid_rental(contract.name), gross)
+	# the Hire Order's discount: this invoice's share, in the same invoice discount as any prepaid credit
+	contract_discount = contract_discount_service.apply(si, contract, gross, credit)
 	if credit > 0:
-		si.apply_discount_on = "Net Total"
-		si.discount_amount = credit
 		si.nxg_prepaid_credit = credit
 		si.remarks += " " + _("Less rental invoiced in advance on the pro forma tax invoice.")
+	if contract_discount > 0:
+		si.remarks += " " + _("Less the discount of Hire Order {0}.").format(contract.hire_order)
 	append_taxes(si, "Sales Taxes and Charges Template", contract.taxes_and_charges)
 	si.flags.ignore_permissions = True
 	with as_system():

@@ -212,6 +212,9 @@ def get_custom_fields():
 			# rental invoices of the contract (rental_pro_forma_invoice.py)
 			dict(fieldname="nxg_pro_forma_invoice", label="Pro Forma Invoice", fieldtype="Link", options="Rental Pro Forma Invoice",
 				read_only=1, no_copy=1, insert_after="nxg_jcr_billing_schedule", depends_on="nxg_pro_forma_invoice"),
+			dict(fieldname="nxg_contract_discount", label="Hire Order Discount (This Invoice)", fieldtype="Currency", options="currency",
+				read_only=1, no_copy=1, insert_after="nxg_pro_forma_invoice", depends_on="nxg_contract_discount",
+				description="This invoice's share of the discount agreed on the Hire Order (services/contract_discount.py)."),
 			dict(fieldname="nxg_prepaid_credit", label="Rental Invoiced in Advance (Credited)", fieldtype="Currency", options="currency",
 				read_only=1, no_copy=1, insert_after="nxg_pro_forma_invoice", depends_on="nxg_prepaid_credit",
 				description="Rental already charged on the tax invoice made from the pro forma invoice; given as a discount here."),

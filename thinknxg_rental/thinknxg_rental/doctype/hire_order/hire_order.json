@@ -42,6 +42,7 @@
   "amended_from",
   "disc_section",
   "taxes_and_charges",
+  "apply_discount_on",
   "disc_percentage",
   "disc_amount",
   "disc_col",
@@ -338,6 +339,14 @@
    "label": "Sales Taxes Template",
    "options": "Sales Taxes and Charges Template",
    "description": "The same template as on the Quotation. Its VAT rate starts each item row; it is passed to the Rental Contract for billing."
+  },
+  {
+   "fieldname": "apply_discount_on",
+   "fieldtype": "Select",
+   "label": "Apply Additional Discount On",
+   "options": "Net Total\nGrand Total",
+   "default": "Net Total",
+   "description": "Net Total: the discount comes off before VAT. Grand Total: it comes off after VAT."
   }
  ],
  "links": [

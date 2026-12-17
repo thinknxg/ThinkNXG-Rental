@@ -37,6 +37,8 @@ def calculate_vat(doc, method=None):
             if r.get("vat_percent") is None:
                 r.vat_percent = rate
     net = sum(flt(r.get(af)) for r, af in rows)
+    if doc.get("apply_discount_on") == "Grand Total":
+        return _grand_total_discount(doc, rows, net)
     pct = flt(doc.disc_percentage)
     disc = flt(net * pct / 100, 3) if pct else flt(doc.disc_amount)
     disc = min(disc, net)
@@ -52,11 +54,30 @@ def calculate_vat(doc, method=None):
     doc.grand_total_incl_vat = net - disc + vat
 
 
+def _grand_total_discount(doc, rows, net):
+    """Discount on Grand Total, as ERPNext does it: VAT is worked out on the full net, the discount comes off the total."""
+    vat = 0
+    for r, af in rows:
+        r.vat_amount = flt(flt(r.get(af)) * flt(r.vat_percent) / 100, 3)
+        vat += r.vat_amount
+    gross = net + vat
+    pct = flt(doc.disc_percentage)
+    disc = min(flt(gross * pct / 100, 3) if pct else flt(doc.disc_amount), gross)
+    doc.net_total_before_disc = net
+    doc.disc_amount = disc
+    doc.net_after_disc = net
+    doc.total_vat = vat
+    doc.grand_total_incl_vat = gross - disc
+
+
 def set_from_quotation(doc, quotation):
     """Call where the HOC is created from a Quotation."""
     q = frappe.get_doc("Quotation", quotation) if isinstance(quotation, str) else quotation
     doc.disc_percentage = flt(q.get("additional_discount_percentage"))
     doc.disc_amount = flt(q.get("discount_amount"))
+    if doc.meta.has_field("apply_discount_on"):
+        # the Quotation's choice; "Net Total" (the default) when it has none
+        doc.apply_discount_on = q.get("apply_discount_on") or "Net Total"
     rate = sum(flt(t.rate) for t in (q.get("taxes") or []) if t.charge_type == "On Net Total")
     for r, af in _rows(doc):
         if not flt(r.vat_percent):

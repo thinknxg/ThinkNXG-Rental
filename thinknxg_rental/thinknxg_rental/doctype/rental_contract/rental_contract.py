@@ -41,6 +41,13 @@ class RentalContract(Document):
 		self.customer_reference, self.customer_reference_date = src.customer_reference, src.customer_reference_date
 		if self.source_type == "Hire Order":
 			self.hire_order = self.source_document
+			# the discount agreed on the Hire Order, for the rental invoices (services/contract_discount.py)
+			ho = frappe.db.get_value("Hire Order", self.source_document,
+				["apply_discount_on", "disc_percentage", "disc_amount", "net_total_before_disc"], as_dict=True)
+			self.contract_discount_on = ho.apply_discount_on or "Net Total"
+			self.contract_discount_percentage = flt(ho.disc_percentage)
+			self.contract_discount_amount = 0 if flt(ho.disc_percentage) else flt(ho.disc_amount)
+			self.contract_estimated_net_total = flt(ho.net_total_before_disc)
 		else:
 			self.hire_order_contract = self.source_document
 		if frappe.db.exists(
