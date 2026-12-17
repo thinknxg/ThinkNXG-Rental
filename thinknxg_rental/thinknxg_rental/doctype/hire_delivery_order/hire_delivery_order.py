@@ -50,6 +50,9 @@ class HireDeliveryOrder(Document):
 					frappe.format(self._contract.last_billed_upto, {"fieldtype": "Date"})
 				)
 			)
+		# the LPO is taken from the contract (which took it from the Hire Order) only while empty: a value entered here is kept
+		if not self.customer_reference and self._contract.get("customer_reference"):
+			self.customer_reference = self._contract.customer_reference
 		self.set_reserved_warehouses()
 		self.validate_items()
 		self.validate_reservation()

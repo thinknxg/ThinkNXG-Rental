@@ -46,6 +46,22 @@ class TestHireReferences(tmw.TestMultiWarehouse):
 		self.assertNotIn(c.hire_order, query(hn.search_hire_orders, LPO))
 		self.assertNotIn(c.hire_order, query(hn.search_hire_orders, ""))
 
+	def test_delivery_order_takes_the_reference_but_keeps_what_was_typed(self):
+		from thinknxg_rental.thinknxg_rental.doctype.hire_delivery_order.hire_delivery_order import get_dispatch_items
+		item = self.item({self.kochi: 6})
+		rc, _site = self.contract([(item, 6)])
+		frappe.db.set_value("Rental Contract", rc, "customer_reference", LPO)
+		res = self.reserve(rc, default=self.kochi)
+		hdo = self.deliver(rc, get_dispatch_items(rc, res), res)
+		name = hdo.name if hasattr(hdo, "name") else hdo
+		self.assertEqual(frappe.db.get_value("Hire Delivery Order", name, "customer_reference"), LPO)
+		# a later change on the Hire Order / contract never rewrites the submitted delivery
+		frappe.db.set_value("Rental Contract", rc, "customer_reference", "CHANGED")
+		frappe.get_doc("Hire Delivery Order", name).run_method("before_update_after_submit")
+		self.assertEqual(frappe.db.get_value("Hire Delivery Order", name, "customer_reference"), LPO)
+		self.assertTrue(frappe.get_meta("Hire Delivery Order").has_field("customer_reference"))
+		self.assertIn("customer_reference", frappe.get_meta("Hire Delivery Order").search_fields)
+
 	def test_a_hire_order_of_another_contract_is_refused(self):
 		_item, rc = self.on_site(5)
 		_item2, other = self.on_site(5)

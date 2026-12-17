@@ -34,6 +34,12 @@ frappe.ui.form.on("Hire Delivery Order", {
 			},
 		});
 	},
+	rental_contract(frm) {
+		// a draft takes the LPO of the contract it is made for; a submitted delivery is never touched
+		if (frm.doc.docstatus !== 0 || !frm.doc.rental_contract) return;
+		frappe.db.get_value("Rental Contract", frm.doc.rental_contract, "customer_reference").then((r) =>
+			frm.set_value("customer_reference", (r.message && r.message.customer_reference) || ""));
+	},
 	rental_material_reservation(frm) {
 		if (frm.doc.rental_contract && frm.doc.docstatus === 0) frm.trigger("get_items");
 	},
