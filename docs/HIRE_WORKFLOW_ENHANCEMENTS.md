@@ -80,6 +80,54 @@ Everything was tested on a separate v16 test bench; **no migration or change was
   Transport Charges, VAT Amount, Grand Total, Outstanding, Paid. Filters: Company, From, To, Customer, Customer Reference,
   Transporter, Rental Contract, Project, HDO, PI Status. Excel export is Frappe's standard report export.
 
+## 7. Discount and VAT on the Hire Order Contract (job type)
+
+The Hire Order Contract's Additional Discount flows into its JCR-consolidated invoices through ERPNext's own discount fields
+(`services/contract_discount.apply_hoc`): a percentage applies to every invoice; a fixed amount is shared by each invoice's gross against
+the contract's estimated net total and capped at what remains; a cancelled invoice gives its share back; VAT matches a standard
+ERPNext invoice (Net Total or Grand Total basis, `apply_discount_on`).
+
+## 8. Revision-based Hire Order amendment
+
+A submitted Hire Order is never edited: it is **revision 0**. A **Hire Order Amendment** holds the whole order as amended
+(header terms, discount, every rental item; changed lines are tagged ADD / MODIFY / REMOVE, untouched ones UNCHANGED, with the
+previous quantity, rate and LPO beside the new). Revisions are numbered 1, 2, 3 ... and chain through *Previous Revision*.
+
+**Workflow.** Draft -> Pending Approval -> Approved (submitted) -> Effective (applied to the Rental Contract) -> Superseded by a later
+revision. Rejected and Cancelled end it. Rental User prepares and submits for approval; only Rental Manager / System Manager approve,
+reject or cancel. One revision waits for approval per Hire Order. An applied revision cannot be cancelled: a new amendment reverses it.
+Create it from the Hire Order (*Create > Amendment*); *View > Revision History* lists the original, every revision, its changes,
+effective date, approver and the schedules it produced.
+
+**Billing is unchanged.** Quantities still come from the Rental Ownership Ledger; rates, basis, discount and terms come from the
+Rental Contract rows, which the approved revision updates when it takes effect. Billed schedules and invoices are never rewritten.
+New Rental Billing Schedules carry `hire_order`, `hire_order_amendment` and `revision_no`; schedule rows carry the line LPO.
+
+**Effective date.** Must be after the last billed date and not before the previous revision.
+* Rate, rate basis, discount, VAT template or billing-cycle changes take effect at a **billing-period start** (a list of valid dates is
+  shown); billing is cut at that date so no period is part-priced, and the change waits until billing reaches it.
+* Added items, higher quantities, LPO, end date and remarks may take effect on any later date, so material can be delivered
+  at once. *Required From* on an added line is informational; billing follows the actual delivery date.
+* Customer, company, site, project and start date are not amendable. Extra material for another site or project is a new Hire Order.
+
+**Quantities.** A decrease cannot go below *at site + open reservations* (the message names delivered, returned, lost, at site and
+reserved). The contract's own quantity caps everything ever delivered, so an amendment stores *amended quantity + material already
+returned*; nothing more can then be delivered until the order is raised again. **Removing** an item = *Close Line*, allowed only
+with nothing at site or reserved. The row stays on the contract (and the order's history), takes no more reservations or deliveries.
+
+**LPO per line.** Each amendment line has its own LPO / date; it defaults onto the Hire Delivery rows, the schedule rows and the
+invoice rows (`nxg_customer_reference`). The invoice's LPO shows the single LPO of all its rows, or the distinct ones joined.
+
+**Discount.** A revised discount affects later invoices only. Fixed amount: the new total discount minus what earlier invoices
+already gave (never negative, nothing clawed back); percentage: the new percentage on later invoices.
+
+**Permissions and audit.** Prepared by, approver, approval date and time of application are recorded; every document is submittable and
+carries Frappe's version log.
+
+**Tests.** `tests/test_ho_amendment.py`: basic revision, quantity up, quantity down (floor at site and reserved), add item with line
+LPO, remove item (blocked at site, closed when returned), several revisions, billed-invoice protection, discount and VAT, reject / cancel /
+duplicate safeguards, and the ordinary Rental Contract edit rules.
+
 ## Accounting summary
 
 | Event | Accounting |
@@ -95,3 +143,4 @@ Everything was tested on a separate v16 test bench; **no migration or change was
    `v2_14.rename_hdo_purchase_invoice` (column rename). Post-sync: `v2_13.backfill_customer_reference`.
 3. In Rental Settings set the optional **Transport Service Item**; in the Rental Company Profile set the Transport Expense Account.
 4. Existing documents are not rewritten, except filling empty LPO values by the backfill patch.
+5. Hire Order Amendment adds DocTypes and fields only; no patch rewrites existing data.
