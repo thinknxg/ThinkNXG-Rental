@@ -203,6 +203,13 @@
    "mandatory_depends_on": "vat_on_advances"
   },
   {
+   "fieldname": "default_transport_expense_account",
+   "fieldtype": "Link",
+   "label": "Transport Expense Account",
+   "options": "Account",
+   "description": "Default expense account for the transport charges on Hire Delivery Orders"
+  },
+  {
    "fieldname": "sb_print",
    "fieldtype": "Section Break",
    "label": "Pro Forma Invoice Print"
@@ -248,13 +255,6 @@
    "fieldtype": "Small Text",
    "label": "Review Note",
    "no_copy": 1
-  },
-  {
-   "fieldname": "default_transport_expense_account",
-   "fieldtype": "Link",
-   "label": "Transport Expense Account",
-   "options": "Account",
-   "description": "Default expense account for the transport charges on Hire Delivery Orders"
   }
  ],
  "links": [],

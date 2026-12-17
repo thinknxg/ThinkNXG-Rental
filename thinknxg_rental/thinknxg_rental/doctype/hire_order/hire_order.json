@@ -139,6 +139,13 @@
    "description": "The customer's own LPO / purchase order reference"
   },
   {
+   "fieldname": "customer_reference_date",
+   "fieldtype": "Date",
+   "label": "LPO Date",
+   "in_standard_filter": 1,
+   "description": "Date of the customer's LPO"
+  },
+  {
    "fieldname": "quotation",
    "fieldtype": "Link",
    "label": "Quotation",
@@ -289,6 +296,21 @@
    "label": "Discount and VAT"
   },
   {
+   "fieldname": "taxes_and_charges",
+   "fieldtype": "Link",
+   "label": "Sales Taxes Template",
+   "options": "Sales Taxes and Charges Template",
+   "description": "The same template as on the Quotation. Its VAT rate starts each item row; it is passed to the Rental Contract for billing."
+  },
+  {
+   "fieldname": "apply_discount_on",
+   "fieldtype": "Select",
+   "label": "Apply Additional Discount On",
+   "options": "Net Total\nGrand Total",
+   "default": "Net Total",
+   "description": "Net Total: the discount comes off before VAT. Grand Total: it comes off after VAT."
+  },
+  {
    "fieldname": "disc_percentage",
    "fieldtype": "Percent",
    "label": "Discount % (on Net Total)"
@@ -325,28 +347,6 @@
    "fieldtype": "Currency",
    "label": "Total incl. VAT",
    "read_only": 1
-  },
-  {
-   "fieldname": "customer_reference_date",
-   "fieldtype": "Date",
-   "label": "LPO Date",
-   "in_standard_filter": 1,
-   "description": "Date of the customer's LPO"
-  },
-  {
-   "fieldname": "taxes_and_charges",
-   "fieldtype": "Link",
-   "label": "Sales Taxes Template",
-   "options": "Sales Taxes and Charges Template",
-   "description": "The same template as on the Quotation. Its VAT rate starts each item row; it is passed to the Rental Contract for billing."
-  },
-  {
-   "fieldname": "apply_discount_on",
-   "fieldtype": "Select",
-   "label": "Apply Additional Discount On",
-   "options": "Net Total\nGrand Total",
-   "default": "Net Total",
-   "description": "Net Total: the discount comes off before VAT. Grand Total: it comes off after VAT."
   }
  ],
  "links": [

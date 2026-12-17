@@ -70,6 +70,15 @@
    "in_standard_filter": 1
   },
   {
+   "fieldname": "customer_reference",
+   "fieldtype": "Data",
+   "label": "Customer Reference / LPO",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "description": "Filled from the Hire Order when the Rental Contract is chosen; editable until the delivery is submitted"
+  },
+  {
    "fieldname": "rental_material_reservation",
    "fieldtype": "Link",
    "label": "Rental Material Reservation",
@@ -183,6 +192,65 @@
    "allow_on_submit": 1
   },
   {
+   "fieldname": "sb_transport",
+   "fieldtype": "Section Break",
+   "label": "Transport Charges",
+   "collapsible": 1,
+   "description": "Direct transport expense, posted as a Purchase Invoice from the Transporter when this delivery is submitted."
+  },
+  {
+   "fieldname": "transport_charges",
+   "fieldtype": "Currency",
+   "label": "Transport Charges",
+   "non_negative": 1,
+   "in_list_view": 0,
+   "description": "Payable to the Transporter above"
+  },
+  {
+   "fieldname": "transport_expense_account",
+   "fieldtype": "Link",
+   "label": "Transport Expense Account",
+   "options": "Account",
+   "depends_on": "eval:flt(doc.transport_charges)>0",
+   "description": "Default from the Rental Company Profile"
+  },
+  {
+   "fieldname": "transport_vat_template",
+   "fieldtype": "Link",
+   "label": "Transport VAT Template",
+   "options": "Purchase Taxes and Charges Template",
+   "depends_on": "eval:flt(doc.transport_charges)>0",
+   "description": "Optional. Leave empty for no VAT on the transport invoice; no default is applied."
+  },
+  {
+   "fieldname": "transport_posting_date",
+   "fieldtype": "Date",
+   "label": "Transport Posting Date",
+   "depends_on": "eval:flt(doc.transport_charges)>0",
+   "description": "Posting date of the transport Purchase Invoice. Defaults to the delivery date and is never overwritten once set."
+  },
+  {
+   "fieldname": "cb_transport",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "cost_center",
+   "fieldtype": "Link",
+   "label": "Cost Center",
+   "options": "Cost Center",
+   "depends_on": "eval:flt(doc.transport_charges)>0"
+  },
+  {
+   "fieldname": "transport_purchase_invoice",
+   "fieldtype": "Link",
+   "label": "Transport Purchase Invoice",
+   "options": "Purchase Invoice",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_standard_filter": 1,
+   "depends_on": "purchase_invoice"
+  },
+  {
    "fieldname": "sb_62",
    "fieldtype": "Section Break",
    "label": "Items"
@@ -238,74 +306,6 @@
    "read_only": 1,
    "no_copy": 1,
    "print_hide": 1
-  },
-  {
-   "fieldname": "sb_transport",
-   "fieldtype": "Section Break",
-   "label": "Transport Charges",
-   "collapsible": 1,
-   "description": "Direct transport expense, posted as a Purchase Invoice from the Transporter when this delivery is submitted."
-  },
-  {
-   "fieldname": "transport_charges",
-   "fieldtype": "Currency",
-   "label": "Transport Charges",
-   "non_negative": 1,
-   "in_list_view": 0,
-   "description": "Payable to the Transporter above"
-  },
-  {
-   "fieldname": "transport_expense_account",
-   "fieldtype": "Link",
-   "label": "Transport Expense Account",
-   "options": "Account",
-   "depends_on": "eval:flt(doc.transport_charges)>0",
-   "description": "Default from the Rental Company Profile"
-  },
-  {
-   "fieldname": "cb_transport",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "cost_center",
-   "fieldtype": "Link",
-   "label": "Cost Center",
-   "options": "Cost Center",
-   "depends_on": "eval:flt(doc.transport_charges)>0"
-  },
-  {
-   "fieldname": "transport_purchase_invoice",
-   "fieldtype": "Link",
-   "label": "Transport Purchase Invoice",
-   "options": "Purchase Invoice",
-   "read_only": 1,
-   "no_copy": 1,
-   "in_standard_filter": 1,
-   "depends_on": "purchase_invoice"
-  },
-  {
-   "fieldname": "customer_reference",
-   "fieldtype": "Data",
-   "label": "Customer Reference / LPO",
-   "in_list_view": 1,
-   "in_standard_filter": 1,
-   "search_index": 1,
-   "description": "Filled from the Hire Order when the Rental Contract is chosen; editable until the delivery is submitted"
-  },
-  {
-   "fieldname": "transport_vat_template",
-   "fieldtype": "Link",
-   "label": "Transport VAT Template",
-   "options": "Purchase Taxes and Charges Template",
-   "depends_on": "eval:flt(doc.transport_charges)>0",
-   "description": "Optional. Leave empty for no VAT on the transport invoice; no default is applied."
-  },
-  {
-   "fieldname": "transport_posting_date",
-   "fieldtype": "Date",
-   "label": "Transport Posting Date",
-   "depends_on": "eval:flt(doc.transport_charges)>0",
-   "description": "Posting date of the transport Purchase Invoice. Defaults to the delivery date and is never overwritten once set."
   }
  ],
  "links": [],

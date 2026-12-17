@@ -22,8 +22,9 @@ GRIDS = {
 	"Rental Material Reservation Item": [("item_code", "Item"), ("required_qty", "Qty"), ("source_warehouse", "Warehouse"),
 		("available_qty", "Available"), ("reserved_qty", "Reserved"), ("shortfall_qty", "Shortfall")],
 	"Hire Delivery Item": [("item_code", "Item"), ("qty", "Qty"), ("additional_item", "Additional"), ("ownership", "Ownership"), ("source_warehouse", "From Warehouse")],
+	# the inspection result (Repairable, Beyond Repair, Inspected) is entered on the row; Excess is edited in the row form
 	"Hire Off-Hire Item": [("item_code", "Item"), ("at_site_qty", "At Site"), ("received_qty", "Received"), ("returned_qty", "Returned"), ("lost_qty", "Lost"),
-		("excess_qty", "Excess"), ("target_warehouse", "Return To")],
+		("repairable_qty", "Repairable"), ("beyond_repair_qty", "Beyond Repair"), ("inspection_completed", "Inspected"), ("target_warehouse", "Return To")],
 }
 AFTER_SUBMIT = {
 	"Hire Delivery Order": {"vehicle_no", "driver_name", "driver_phone", "transporter", "dispatch_reference", "remarks"},

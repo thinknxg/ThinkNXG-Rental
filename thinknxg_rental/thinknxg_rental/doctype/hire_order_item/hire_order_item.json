@@ -118,6 +118,22 @@
    "columns": 1
   },
   {
+   "fieldname": "vat_percent",
+   "fieldtype": "Percent",
+   "label": "VAT %",
+   "in_list_view": 1,
+   "columns": 1,
+   "description": "Starts from the Sales Taxes Template; 0 for an exempt row"
+  },
+  {
+   "fieldname": "vat_amount",
+   "fieldtype": "Currency",
+   "label": "VAT",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
    "fieldname": "sb_22",
    "fieldtype": "Section Break",
    "label": "Deposit and Availability"
@@ -191,22 +207,6 @@
    "label": "Repair Charge per Unit",
    "non_negative": 1,
    "description": "Charged per unit returned repairable"
-  },
-  {
-   "fieldname": "vat_percent",
-   "fieldtype": "Percent",
-   "label": "VAT %",
-   "in_list_view": 1,
-   "columns": 1,
-   "description": "Starts from the Sales Taxes Template; 0 for an exempt row"
-  },
-  {
-   "fieldname": "vat_amount",
-   "fieldtype": "Currency",
-   "label": "VAT",
-   "read_only": 1,
-   "in_list_view": 1,
-   "columns": 1
   }
  ],
  "links": [],
