@@ -55,17 +55,20 @@ def calculate_vat(doc, method=None):
 
 
 def _grand_total_discount(doc, rows, net):
-    """Discount on Grand Total, as ERPNext does it: VAT is worked out on the full net, the discount comes off the total."""
-    vat = 0
-    for r, af in rows:
-        r.vat_amount = flt(flt(r.get(af)) * flt(r.vat_percent) / 100, 3)
-        vat += r.vat_amount
-    gross = net + vat
+    """Discount on Grand Total, as ERPNext does it: the discount comes off the total including VAT, and ERPNext spreads it over
+    the net amounts and the taxes alike (net and VAT both fall in the proportion the total falls)."""
+    full = sum(flt(flt(r.get(af)) * flt(r.vat_percent) / 100, 3) for r, af in rows)
+    gross = net + full
     pct = flt(doc.disc_percentage)
     disc = min(flt(gross * pct / 100, 3) if pct else flt(doc.disc_amount), gross)
+    ratio = (gross - disc) / gross if gross else 1
+    vat = 0
+    for r, af in rows:
+        r.vat_amount = flt(flt(r.get(af)) * flt(r.vat_percent) / 100 * ratio, 3)
+        vat += r.vat_amount
     doc.net_total_before_disc = net
     doc.disc_amount = disc
-    doc.net_after_disc = net
+    doc.net_after_disc = flt(net * ratio, 3)
     doc.total_vat = vat
     doc.grand_total_incl_vat = gross - disc
 

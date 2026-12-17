@@ -132,8 +132,10 @@ class TestContractDiscount(tv.TestHireOrderVat):
 		net, grand = self.invoices(rc_net)[0], self.invoices(rc_grand)[0]
 		self.assertEqual((net.apply_discount_on, grand.apply_discount_on), ("Net Total", "Grand Total"))
 		self.assertAlmostEqual(flt(net.total_taxes_and_charges), (flt(net.total) - flt(net.discount_amount)) * 0.05, places=2)
-		self.assertAlmostEqual(flt(grand.total_taxes_and_charges), flt(grand.total) * 0.05, places=2)
+		# ERPNext's Grand Total discount comes off the total including VAT and lowers the VAT in proportion
 		self.assertAlmostEqual(flt(grand.grand_total), flt(grand.total) * 1.05 - flt(grand.discount_amount), places=2)
+		self.assertAlmostEqual(flt(grand.net_total) + flt(grand.total_taxes_and_charges), flt(grand.grand_total), places=2)
+		self.assertAlmostEqual(flt(grand.total_taxes_and_charges), flt(grand.net_total) * 0.05, places=2)
 
 	# ------------------------------------------------------------------ case 2: Quotation-based
 	def test_case2_the_quotation_discount_basis_reaches_the_hire_order_and_the_contract(self):
@@ -147,6 +149,9 @@ class TestContractDiscount(tv.TestHireOrderVat):
 		ho.save()
 		ho.submit()
 		self.assertEqual((ho.apply_discount_on, flt(ho.disc_amount)), ("Grand Total", 40))
+		# the Hire Order's own figures follow the same rule: total incl. VAT less the discount, VAT lowered in proportion
+		self.assertAlmostEqual(flt(ho.grand_total_incl_vat), flt(ho.net_total_before_disc) * 1.05 - 40, places=2)
+		self.assertAlmostEqual(flt(ho.net_after_disc) + flt(ho.total_vat), flt(ho.grand_total_incl_vat), places=2)
 		rc = make_contract(ho.name)
 		rc.insert()
 		self.assertEqual((rc.contract_discount_on, flt(rc.contract_discount_amount)), ("Grand Total", 40))
