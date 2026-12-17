@@ -133,12 +133,12 @@ def check_physical(contract, line, state=None):
 			frappe.throw(_("{0}: {1} is reserved for this contract. Release the reservation before closing the item").format(
 				frappe.bold(line.item_code), have["reserved"]), title=_("Reserved Material"))
 		return
-	if row and flt(line.qty) + EPS < flt(row.qty):
+	if flt(line.qty) + EPS < flt(line.get("previous_qty")):
 		floor = have["at_site"] + have["reserved"]
 		if flt(line.qty) + EPS < floor:
 			frappe.throw(_("{0}: the quantity cannot be reduced to {1}. Delivered {2}, returned {3}, lost {4}, at site {5}, reserved {6}. "
 				"Return the surplus with a Hire Off-Hire Note (or release the reservation) first").format(
-				frappe.bold(line.item_code), flt(line.qty), flt(row.dispatched_qty), flt(row.returned_qty), flt(row.lost_qty), have["at_site"],
+				frappe.bold(line.item_code), flt(line.qty), flt(row.dispatched_qty) if row else 0, flt(row.returned_qty) if row else 0, flt(row.lost_qty) if row else 0, have["at_site"],
 				have["reserved"]), title=_("Material At Site Or Reserved"))
 
 
@@ -216,13 +216,25 @@ def apply(name):
 		"and status = 'Effective' and revision_no < %s", (a.hire_order, a.name, a.revision_no))
 
 
+def unbilled_start(contract):
+	"""The first day not yet billed, or None while nothing has been delivered."""
+	if contract.last_billed_upto:
+		return getdate(add_days(contract.last_billed_upto, 1))
+	return getdate(contract.billing_start_date) if contract.billing_start_date else None
+
+
 def apply_due(rental_contract, as_of=None):
 	"""Apply the approved amendments of the contract whose Effective Date has arrived, in revision order. Called before billing,
-	so a period is never billed on terms that were due to change."""
+	so a period is never billed on terms that were due to change. An amendment that changes rates, discount, VAT or the cycle
+	waits until billing reaches its date, so the periods before it keep the old terms."""
 	as_of = getdate(as_of or nowdate())
-	for name in frappe.get_all(DT, filters={"rental_contract": rental_contract, "docstatus": 1, "status": "Approved", "applied_on": ["is", "not set"],
-			"effective_date": ["<=", as_of]}, pluck="name", order_by="revision_no asc"):
-		apply(name)
+	contract = frappe.db.get_value("Rental Contract", rental_contract, ["last_billed_upto", "billing_start_date"], as_dict=True)
+	start = unbilled_start(contract)
+	for row in frappe.get_all(DT, filters={"rental_contract": rental_contract, "docstatus": 1, "status": "Approved", "applied_on": ["is", "not set"],
+			"effective_date": ["<=", as_of]}, fields=["name", "affects_billing", "effective_date"], order_by="revision_no asc"):
+		if cint(row.affects_billing) and start and getdate(row.effective_date) > start:
+			break
+		apply(row.name)
 
 
 def next_billing_change(rental_contract):
