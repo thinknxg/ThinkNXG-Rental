@@ -10,6 +10,7 @@
   "description",
   "location",
   "nxg_contract_qty",
+  "uom",
   "job_qty",
   "nxg_balance_qty",
   "hoc_amendment",
@@ -77,6 +78,15 @@
    "read_only": 1,
    "in_list_view": 1,
    "columns": 1
+  },
+  {
+   "fieldname": "uom",
+   "fieldtype": "Link",
+   "label": "UOM",
+   "options": "UOM",
+   "in_list_view": 1,
+   "columns": 1,
+   "read_only": 1
   },
   {
    "fieldname": "job_qty",

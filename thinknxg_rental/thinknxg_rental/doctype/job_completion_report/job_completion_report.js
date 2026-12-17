@@ -483,3 +483,24 @@ frappe.ui.form.on("Job Completion Report", {
                 }
         },
 });
+
+// Saved JCR line grids, once: UOM right after Contract Qty. Runs only after the v4 layout handler has finished.
+frappe.ui.form.on("Job Completion Report", {
+    onload() {
+        try {
+            const grid = frappe.get_user_settings("Job Completion Report", "GridView") || {};
+            const cols = grid["Job Completion Report Line"];
+            if (!cols || !cols.length) return;
+            if (localStorage.getItem("nxg_jcr_cols_v4") !== "1") return;
+            if (localStorage.getItem("nxg_jcr_cols_v5") === "1") return;
+            localStorage.setItem("nxg_jcr_cols_v5", "1");
+            if (cols.some((c) => c.fieldname === "uom")) return;
+            const next = cols.slice();
+            const q = next.findIndex((c) => c.fieldname === "nxg_contract_qty");
+            next.splice(q >= 0 ? q + 1 : next.length, 0, { fieldname: "uom", columns: 1 });
+            frappe.model.user_settings.save("Job Completion Report", "GridView", { "Job Completion Report Line": next }).then(() => location.reload());
+        } catch (e) {
+            console.warn("JCR UOM column not added", e);
+        }
+    },
+});

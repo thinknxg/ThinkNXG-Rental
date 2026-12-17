@@ -124,6 +124,7 @@ class JobCompletionReport(Document):
             row.included_days = cint(src.included_days)
             row.nxg_duration = cint(src.nxg_duration)
             row.nxg_contract_qty = flt(src.qty)
+            row.uom = src.get("nxg_uom") or src.get("uom") or frappe.db.get_value("Hire Order Contract Item", row.contract_item, "nxg_uom")
             row.contract_rate = flt(src.contract_rate)
             row.excess_rate_basis = src.excess_rate_basis
             row.excess_rate = flt(src.excess_rate)
