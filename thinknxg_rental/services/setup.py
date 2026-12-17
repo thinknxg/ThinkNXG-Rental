@@ -233,6 +233,8 @@ def get_custom_fields():
 				options="Rental Contract Payment", read_only=1, no_copy=1, insert_after="title", depends_on="nxg_rental_contract_payment"),
 		],
 		"Sales Invoice Item": [
+			dict(fieldname="nxg_contract_discount", label="Contract Discount Share", fieldtype="Currency", read_only=1, no_copy=1, hidden=1,
+				insert_after="discount_amount", description="Discount of the Hire Order Contract booked on this invoice, kept on its last row (services/contract_discount.py)."),
 			dict(fieldname="nxg_hire_item", label="Hire Equipment", fieldtype="Link", options="Item", read_only=1,
 				insert_after="description"),
 			dict(fieldname="nxg_hire_qty", label="Qty on Hire", fieldtype="Float", read_only=1, insert_after="nxg_hire_item"),
