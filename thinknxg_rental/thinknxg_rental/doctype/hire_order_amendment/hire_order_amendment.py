@@ -21,7 +21,7 @@ class HireOrderAmendment(Document):
 
 	def validate(self):
 		self.protect_fields()
-		if self.docstatus == 0 and self.status not in ("Draft", "Pending Approval", "Rejected"):
+		if self.docstatus == 0 and self.status not in ("Draft", "Pending Approval", "Rejected") and not (self.flags.in_workflow and self.status == "Approved"):
 			self.status = "Draft"
 		if self.status in ("Pending Approval",) and not self.flags.in_workflow:
 			frappe.throw(_("A revision waiting for approval cannot be edited. Recall it first"))
@@ -178,6 +178,7 @@ class HireOrderAmendment(Document):
 
 	def on_submit(self):
 		# an approved revision whose date has come is applied now; otherwise the daily job or the next billing run applies it
+		self.db_set("status", "Approved")
 		rev.apply_due(self.rental_contract)
 
 	def before_cancel(self):
