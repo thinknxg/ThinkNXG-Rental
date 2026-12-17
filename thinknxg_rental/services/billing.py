@@ -50,6 +50,7 @@ def compute_lines(contract, from_date, to_date):
 					"qty": qty,
 					"rate_basis": basis,
 					"rate": flt(row.rate),
+					"customer_reference": row.get("customer_reference"),
 					"billable_units": units,
 					"amount": flt(units * flt(row.rate), 3),
 				}
@@ -120,9 +121,7 @@ def generate_billing(rental_contract: str, upto_date: str | None = None, only_co
 					"revision_no": contract.get("current_revision_no") or 0,
 				}
 			)
-			refs = {d.item_code: d.get("customer_reference") for d in contract.items}
 			for line in lines:
-				line["customer_reference"] = refs.get(line.get("item_code"))
 				schedule.append("items", line)
 			schedule.flags.ignore_permissions = True
 			schedule.insert()
