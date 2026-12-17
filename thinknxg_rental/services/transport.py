@@ -16,6 +16,7 @@ from frappe import _
 from frappe.utils import flt
 
 PI = "Purchase Invoice"
+TAX_TEMPLATE = "Purchase Taxes and Charges Template"
 
 
 def default_account(company):
@@ -45,23 +46,45 @@ def validate(doc):
 		doc.cost_center = frappe.db.get_value("Rental Contract", doc.rental_contract, "cost_center") or frappe.get_cached_value("Company", doc.company, "cost_center")
 	if doc.cost_center and frappe.db.get_value("Cost Center", doc.cost_center, "company") != doc.company:
 		frappe.throw(_("Cost Center {0} belongs to another company").format(doc.cost_center))
+	validate_vat_template(doc)
+	validate_posting_date(doc)
+
+
+def validate_vat_template(doc):
+	"""The VAT template is optional; empty means no tax. A template must be an enabled one of the company."""
+	if not doc.transport_vat_template:
+		return
+	t = frappe.db.get_value(TAX_TEMPLATE, doc.transport_vat_template, ["company", "disabled"], as_dict=True)
+	if not t or t.disabled or t.company != doc.company:
+		frappe.throw(_("{0} must be an enabled Purchase Taxes and Charges Template of {1}").format(frappe.bold(doc.transport_vat_template), doc.company))
+
+
+def validate_posting_date(doc):
+	"""The invoice's posting date: the delivery date unless one was entered, then kept as entered. ERPNext's own
+	frozen-accounts and accounting-period checks are applied now, so a closed date is refused on the delivery
+	itself (ERPNext repeats them when the invoice is submitted)."""
+	doc.transport_posting_date = doc.transport_posting_date or doc.posting_date
+	from erpnext.accounts.general_ledger import check_freezing_date, validate_accounting_period
+
+	check_freezing_date(doc.transport_posting_date, doc.company)
+	validate_accounting_period([frappe._dict(posting_date=doc.transport_posting_date, company=doc.company, voucher_type=PI)])
 
 
 def before_update_after_submit(doc):
 	"""Called from Hire Delivery Order.before_update_after_submit (validate does not run on a submitted document): once the
 	invoice is posted, the transporter it was posted to cannot be changed by editing the delivery."""
-	if doc.purchase_invoice and doc.has_value_changed("transporter"):
+	if doc.transport_purchase_invoice and doc.has_value_changed("transporter"):
 		frappe.throw(_("The transport invoice {0} is already posted to {1}. Cancel this Hire Delivery Order and amend it to change the transporter.").format(
-			doc.purchase_invoice, frappe.bold(doc.get_db_value("transporter"))))
+			doc.transport_purchase_invoice, frappe.bold(doc.get_db_value("transporter"))))
 
 
 def post(doc):
 	"""Called from Hire Delivery Order.on_submit: the Purchase Invoice of the transport charges, made once."""
-	if flt(doc.transport_charges) <= 0 or doc.purchase_invoice:
+	if flt(doc.transport_charges) <= 0 or doc.transport_purchase_invoice:
 		return
 	existing = frappe.db.get_value(PI, {"nxg_hire_delivery_order": doc.name, "docstatus": ["<", 2]})
 	if existing:
-		doc.db_set("purchase_invoice", existing)
+		doc.db_set("transport_purchase_invoice", existing)
 		return
 	if not frappe.has_permission(PI, "submit"):
 		frappe.throw(_("You need permission to submit Purchase Invoices to submit a Hire Delivery Order with transport charges"), frappe.PermissionError)
@@ -71,10 +94,10 @@ def post(doc):
 	invoice.update({
 		"company": doc.company,
 		"supplier": doc.transporter,
-		"posting_date": doc.posting_date,
+		"posting_date": doc.transport_posting_date or doc.posting_date,
 		"set_posting_time": 1,
 		"bill_no": doc.dispatch_reference,
-		"bill_date": doc.posting_date,
+		"bill_date": doc.transport_posting_date or doc.posting_date,
 		"project": doc.project,
 		"cost_center": doc.cost_center,
 		"credit_to": get_party_account("Supplier", doc.transporter, doc.company),
@@ -82,7 +105,13 @@ def post(doc):
 		"nxg_rental_contract": doc.rental_contract,
 		"remarks": _("Transport charges - Hire Delivery Order {0}, Rental Contract {1}, customer {2}").format(doc.name, doc.rental_contract, doc.customer_name),
 	})
+	service_item = frappe.db.get_single_value("Rental Settings", "transport_service_item")
+	if service_item:
+		item = frappe.db.get_value("Item", service_item, ["is_stock_item", "is_fixed_asset", "disabled"], as_dict=True)
+		if not item or item.is_stock_item or item.is_fixed_asset or item.disabled:
+			frappe.throw(_("Transport Service Item {0} in Rental Settings must be an enabled non-stock service item").format(frappe.bold(service_item)))
 	invoice.append("items", {
+		"item_code": service_item or None,
 		"item_name": _("Transport charges - {0}").format(doc.name),
 		"description": _("Transport of rental material to {0}. Hire Delivery Order {1}, Rental Contract {2}. Vehicle {3}.").format(
 			doc.rental_site, doc.name, doc.rental_contract, doc.vehicle_no or "-"),
@@ -93,19 +122,32 @@ def post(doc):
 		"cost_center": doc.cost_center,
 		"project": doc.project,
 	})
+	append_taxes(invoice, doc.transport_vat_template)
 	invoice.flags.ignore_permissions = True
 	invoice.insert()
 	invoice.submit()
-	doc.db_set("purchase_invoice", invoice.name)
+	doc.db_set("transport_purchase_invoice", invoice.name)
+
+
+def append_taxes(invoice, template):
+	"""The chosen template's tax rows, and nothing when none is chosen (unlike the rental invoices, no company default applies)."""
+	if not template:
+		invoice.taxes_and_charges = None
+		return
+	from erpnext.controllers.accounts_controller import get_taxes_and_charges
+
+	invoice.taxes_and_charges = template
+	for tax in get_taxes_and_charges(TAX_TEMPLATE, template) or []:
+		invoice.append("taxes", tax)
 
 
 def cancel(doc):
 	"""Called from Hire Delivery Order.on_cancel."""
-	if not doc.purchase_invoice or frappe.db.get_value(PI, doc.purchase_invoice, "docstatus") != 1:
+	if not doc.transport_purchase_invoice or frappe.db.get_value(PI, doc.transport_purchase_invoice, "docstatus") != 1:
 		return
 	if not frappe.has_permission(PI, "cancel"):
 		frappe.throw(_("You need permission to cancel Purchase Invoices to cancel a Hire Delivery Order with transport charges"), frappe.PermissionError)
-	invoice = frappe.get_doc(PI, doc.purchase_invoice)
+	invoice = frappe.get_doc(PI, doc.transport_purchase_invoice)
 	if flt(invoice.outstanding_amount, 3) != flt(invoice.grand_total, 3):
 		frappe.throw(_("Cannot cancel: the transport invoice {0} has been paid or adjusted. Cancel the payment first.").format(invoice.name))
 	invoice.flags.ignore_permissions = True

@@ -28,9 +28,11 @@
   "sb_transport",
   "transport_charges",
   "transport_expense_account",
+  "transport_vat_template",
+  "transport_posting_date",
   "cb_transport",
   "cost_center",
-  "purchase_invoice",
+  "transport_purchase_invoice",
   "sb_62",
   "items",
   "sb_63",
@@ -272,7 +274,7 @@
    "depends_on": "eval:flt(doc.transport_charges)>0"
   },
   {
-   "fieldname": "purchase_invoice",
+   "fieldname": "transport_purchase_invoice",
    "fieldtype": "Link",
    "label": "Transport Purchase Invoice",
    "options": "Purchase Invoice",
@@ -289,6 +291,21 @@
    "in_standard_filter": 1,
    "search_index": 1,
    "description": "Filled from the Hire Order when the Rental Contract is chosen; editable until the delivery is submitted"
+  },
+  {
+   "fieldname": "transport_vat_template",
+   "fieldtype": "Link",
+   "label": "Transport VAT Template",
+   "options": "Purchase Taxes and Charges Template",
+   "depends_on": "eval:flt(doc.transport_charges)>0",
+   "description": "Optional. Leave empty for no VAT on the transport invoice; no default is applied."
+  },
+  {
+   "fieldname": "transport_posting_date",
+   "fieldtype": "Date",
+   "label": "Transport Posting Date",
+   "depends_on": "eval:flt(doc.transport_charges)>0",
+   "description": "Posting date of the transport Purchase Invoice. Defaults to the delivery date and is never overwritten once set."
   }
  ],
  "links": [],

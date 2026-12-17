@@ -7,6 +7,8 @@ frappe.query_reports["Rental Transport Charges Summary"] = {
 		{ fieldname: "project", label: __("Project"), fieldtype: "Link", options: "Project" },
 		{ fieldname: "customer", label: __("Customer"), fieldtype: "Link", options: "Customer" },
 		{ fieldname: "transporter", label: __("Transporter"), fieldtype: "Link", options: "Supplier" },
+		{ fieldname: "customer_reference", label: __("Customer Reference / LPO"), fieldtype: "Data" },
+		{ fieldname: "invoice_status", label: __("PI Status"), fieldtype: "Select", options: "\nDraft\nUnpaid\nPartly Paid\nPaid\nOverdue\nDebit Note Issued\nReturn" },
 		{ fieldname: "hire_delivery_order", label: __("Hire Delivery Order"), fieldtype: "Link", options: "Hire Delivery Order" },
 	],
 };

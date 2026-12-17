@@ -22,6 +22,7 @@
   "cb_5",
   "loss_recovery_item",
   "cross_hire_charge_item",
+  "transport_service_item",
   "sb_6",
   "default_billing_cycle",
   "month_basis",
@@ -354,6 +355,14 @@
    "label": "Refunds and Deductions Need Approval",
    "default": "1",
    "description": "Deposit refunds, deposit deductions and advance refunds are posted only by an Accounts Manager or Rental Manager."
+  },
+  {
+   "fieldname": "transport_service_item",
+   "fieldtype": "Link",
+   "label": "Transport Service Item",
+   "options": "Item",
+   "description": "Optional non-stock service item used on the transport Purchase Invoice. If empty the invoice carries an item-less service line. No Item is ever created automatically.",
+   "link_filters": "[[\"Item\",\"is_stock_item\",\"=\",0],[\"Item\",\"is_fixed_asset\",\"=\",0],[\"Item\",\"disabled\",\"=\",0]]"
   }
  ],
  "links": [],
