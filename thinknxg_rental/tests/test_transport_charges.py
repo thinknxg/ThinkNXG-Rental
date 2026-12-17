@@ -175,17 +175,15 @@ class TestTransportCharges(tmw.TestMultiWarehouse):
 
 	# ------------------------------------------------------------------ VAT, date, service item
 	def vat_template(self):
-		name = f"NXG Transport VAT 5 - {self.company}"[:140]
-		if frappe.db.exists("Purchase Taxes and Charges Template", name):
-			return name
+		found = frappe.db.get_value("Purchase Taxes and Charges Template", {"company": self.company, "title": "NXG Transport VAT 5"})
+		if found:
+			return found
 		account = frappe.db.get_value("Account", {"company": self.company, "account_type": "Tax", "is_group": 0, "disabled": 0}, "name")
 		if not account:
 			self.skipTest("the test company has no tax account")
-		frappe.get_doc({"doctype": "Purchase Taxes and Charges Template", "title": "NXG Transport VAT 5", "company": self.company,
+		return frappe.get_doc({"doctype": "Purchase Taxes and Charges Template", "title": "NXG Transport VAT 5", "company": self.company,
 			"taxes": [{"category": "Total", "add_deduct_tax": "Add", "charge_type": "On Net Total", "account_head": account,
-				"description": "VAT 5%", "rate": 5}]}).insert()
-		return name if frappe.db.exists("Purchase Taxes and Charges Template", name) else frappe.db.get_value(
-			"Purchase Taxes and Charges Template", {"company": self.company, "title": "NXG Transport VAT 5"})
+				"description": "VAT 5%", "rate": 5}]}).insert().name
 
 	def test_vat_template_gives_a_tax_breakdown_and_none_means_no_tax(self):
 		template = self.vat_template()
