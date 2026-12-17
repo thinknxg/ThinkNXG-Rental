@@ -144,6 +144,9 @@ def _period_rows(jcr,line,row,hoc):
     qty=flt(row.get("job_qty")) or flt(line.job_qty) or 1
     extra=flt(row.get("additional_charges")) if row.billing_type=="Contract" else 0  # billed on its own row
     span=f"{_dmy(row.period_from)} to {_dmy(row.period_to)}"; amount=flt(row.amount)-extra; unit=flt(amount/qty,3)
+    if abs(qty-round(qty))>1e-9:
+        # a staged job (e.g. 0.5 of a job): ERPNext refuses a fraction of a whole-number UOM such as Nos, so the row is one charge for the same amount
+        qty=1; unit=flt(amount,3)
     values={"item_code":line.job_type,"item_name":line.job_type_name,"qty":qty,"rate":unit,"project":hoc.project,"cost_center":hoc.cost_center,
             "nxg_jcr":jcr.name,"nxg_jcr_billing_schedule":row.name,"nxg_locked_rate":unit,"nxg_locked_amount":amount,
             "nxg_hoc_amendment":row.get("hoc_amendment"),"nxg_hoc_job_line":row.get("contract_item"),"nxg_revision_no":cint(row.get("revision_no"))}

@@ -554,8 +554,9 @@ class TestAdminPortal(IntegrationTestCase):
 		spare = save("jcr", new_jcr(job_qty=1, erection_date="2026-10-09")["doc"])
 		self.assertEqual(form("jcr", spare)["status"], "Draft")
 		j3 = save("jcr", new_jcr(job_qty=1, erection_date="2026-10-10")["doc"], submit=True)
-		with self.assertRaisesRegex(frappe.ValidationError, "only 0 jobs remain"):
-			E.submit_entry("jcr", spare)
+		# work cannot stop while an amendment is pending, so a JCR above the contract is no longer refused (only warned);
+		# the spare draft is dropped so the totals below stay those of the real JCRs
+		frappe.delete_doc("Job Completion Report", spare, force=1)
 		self.assertNotIn(label, labels(form("hire-order-contract", hoc.name)))
 
 		expect = {j1: (line_a, "2026-10-01"), j2: (line_b, "2026-10-05"), j3: (line_a, "2026-10-10")}
