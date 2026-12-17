@@ -436,6 +436,9 @@ def after_migrate():
 	# Project link is hidden on the Lead and the Quotation (not removed): it is filled from the Project Title / Rental Site
 	for doctype in ("Lead", "Quotation"):
 		make_property_setter(doctype, "project", "hidden", "1", "Check", validate_fields_for_doctype=False)
+	# the additional discount comes off the Net Total unless the user chooses Grand Total (ERPNext's own default is Grand Total);
+	# a choice made on a Quotation travels to its Hire Order (hoc_vat.set_from_quotation)
+	make_property_setter("Quotation", "apply_discount_on", "default", "Net Total", "Text", validate_fields_for_doctype=False)
 	ensure_site_profile()
 	ensure_quotation_lead()
 	ensure_lead_extras()
