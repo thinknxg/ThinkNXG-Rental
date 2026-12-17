@@ -20,6 +20,9 @@
   "beyond_repair_qty",
   "good_qty",
   "inspection_completed",
+  "repairable_serial_no",
+  "beyond_repair_serial_no",
+  "inspected_in_note",
   "excess_qty",
   "pending_qty",
   "cb_67",
@@ -359,6 +362,28 @@
    "columns": 1,
    "no_copy": 1,
    "description": "Tick when this row was inspected on return. Entering a Repairable or Beyond Repair quantity ticks it."
+  },
+  {
+   "fieldname": "repairable_serial_no",
+   "fieldtype": "Small Text",
+   "label": "Repairable Serial No",
+   "depends_on": "eval:doc.serial_no && flt(doc.repairable_qty)>0",
+   "description": "Serial numbers of the repairable units, one per line"
+  },
+  {
+   "fieldname": "beyond_repair_serial_no",
+   "fieldtype": "Small Text",
+   "label": "Beyond Repair Serial No",
+   "depends_on": "eval:doc.serial_no && flt(doc.beyond_repair_qty)>0",
+   "description": "Serial numbers of the beyond-repair units, one per line"
+  },
+  {
+   "fieldname": "inspected_in_note",
+   "fieldtype": "Check",
+   "label": "Inspected on This Note",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "The inspection result is on this note: the stock went straight to good, repair and scrap, with no separate Return Inspection."
   }
  ],
  "links": [],

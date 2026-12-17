@@ -38,6 +38,12 @@ def required(note):
 	for r in frappe.get_all("Hire Off-Hire Item", filters={"parent": note, "parenttype": "Hire Off-Hire Note", "lost_qty": [">", 0]},
 			fields=["item_code", "lost_qty"]):
 		need[(r.item_code, "Lost")] = need.get((r.item_code, "Lost"), 0) + flt(r.lost_qty)
+	# rows inspected on the note itself carry their repairable / beyond-repair units on the note
+	for r in frappe.get_all("Hire Off-Hire Item", filters={"parent": note, "parenttype": "Hire Off-Hire Note", "inspected_in_note": 1},
+			fields=["item_code", "repairable_qty", "beyond_repair_qty"]):
+		qty = flt(r.repairable_qty) + flt(r.beyond_repair_qty)
+		if qty > EPS:
+			need[(r.item_code, "Damaged")] = need.get((r.item_code, "Damaged"), 0) + qty
 	inspection = frappe.db.get_value(INSPECTION, {"hire_off_hire_note": note, "docstatus": 1}, "name")
 	if inspection:
 		for r in frappe.get_all("Rental Return Inspection Item", filters={"parent": inspection, "parenttype": INSPECTION},

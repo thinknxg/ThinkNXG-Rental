@@ -6,7 +6,7 @@ from frappe.utils import add_days, cint, flt, getdate, nowdate
 from thinknxg_rental.services import damage_charges, excess
 from thinknxg_rental.services import ledger, stock
 from thinknxg_rental.services import warehouses as rw
-from thinknxg_rental.services.utils import get_profile, get_settings
+from thinknxg_rental.services.utils import get_profile, get_settings, require_setting
 from thinknxg_rental.thinknxg_rental.doctype.rental_portal_request.rental_portal_request import check_request_unused, set_request_reference
 
 
@@ -140,6 +140,29 @@ class HireOffHireNote(Document):
 		if repairable or beyond:
 			d.inspection_completed = 1
 		d.good_qty = returned - repairable - beyond
+		d.inspected_in_note = 1 if returned and self.inspected_on_return(d) else 0
+		if d.inspected_in_note and d.ownership == "Own":
+			if repairable:
+				require_setting("repair_warehouse")
+			if beyond:
+				require_setting("scrap_warehouse")
+			self.split_serials(d, prefix)
+
+	def split_serials(self, d, prefix):
+		"""Serial numbers: the repairable and beyond-repair units are named; the rest of the returned serials are good."""
+		if not d.serial_no:
+			return
+		serials = lambda text: [x.strip() for x in (text or "").replace(",", "\n").split("\n") if x.strip()]
+		every, repairable, beyond = serials(d.serial_no), serials(d.repairable_serial_no), serials(d.beyond_repair_serial_no)
+		if len(repairable) != flt(d.repairable_qty) or len(beyond) != flt(d.beyond_repair_qty):
+			frappe.throw(prefix + _("Enter {0} Repairable and {1} Beyond Repair serial numbers, matching those quantities").format(
+				flt(d.repairable_qty), flt(d.beyond_repair_qty)))
+		if set(repairable) & set(beyond) or not (set(repairable) | set(beyond)) <= set(every):
+			frappe.throw(prefix + _("Repairable and Beyond Repair serial numbers must be different and among the returned Serial No"))
+
+	@staticmethod
+	def serials_of(text):
+		return [x.strip() for x in (text or "").replace(",", "\n").split("\n") if x.strip()]
 
 	def allocate_received(self):
 		"""Rows with a Received quantity (everything that physically came back): Returned is what is at
@@ -193,12 +216,32 @@ class HireOffHireNote(Document):
 		if frappe.db.get_value("Warehouse", d.excess_warehouse, "company") != self.company:
 			frappe.throw(prefix + _("{0} belongs to another company").format(d.excess_warehouse))
 
+	def inspected_on_return(self, d):
+		"""The inspection result is recorded on this note for the row: ticked, all good, or a repair quantity entered."""
+		return bool(cint(d.requires_inspection) and (cint(d.inspection_completed) or cint(self.all_returned_good)
+			or flt(d.repairable_qty) > 0 or flt(d.beyond_repair_qty) > 0))
+
 	def set_own_return_warehouses(self, d, settings, prefix):
 		"""Own material: Return To is the warehouse where it is moved now - an own rental warehouse, or the
 		inspection warehouse; Good Stock Returns To is the own warehouse it ends up in. Material that
 		needs inspection always goes to the inspection warehouse first: a rental warehouse picked as the
 		Return To becomes its Good Stock Returns To."""
 		inspection = settings.inspection_warehouse
+		if self.inspected_on_return(d):
+			# inspected on this note: the material goes straight to good stock, repair and scrap, never through the inspection warehouse
+			if not d.return_to_warehouse:
+				if d.target_warehouse and d.target_warehouse != inspection:
+					d.return_to_warehouse = d.target_warehouse
+				elif d.delivered_from and rw.is_own(d.delivered_from, active_only=True):
+					d.return_to_warehouse = d.delivered_from
+				else:
+					d.return_to_warehouse = rw.default_own_warehouse()
+			d.target_warehouse = d.return_to_warehouse
+			if flt(d.returned_qty) or flt(d.excess_qty):
+				rw.validate_own(d.return_to_warehouse, prefix + _("Good Stock Returns To: "), company=self.company)
+				if d.target_warehouse == d.site_warehouse:
+					frappe.throw(prefix + _("own material cannot be returned into the site warehouse"))
+			return
 		if d.target_warehouse and d.target_warehouse != inspection and cint(d.requires_inspection):
 			d.return_to_warehouse = d.return_to_warehouse or d.target_warehouse
 			d.target_warehouse = inspection
@@ -304,18 +347,24 @@ class HireOffHireNote(Document):
 		def source(d):
 			return site.cross_hire_site_warehouse if d.ownership == "Cross Hire" else site.site_warehouse
 
-		returns = [
-			{
-				"item_code": d.item_code,
-				"qty": d.returned_qty,
-				"s_warehouse": source(d),
-				"t_warehouse": d.target_warehouse,
-				"zero_value": d.ownership == "Cross Hire",
-				"batch_no": d.batch_no,
-				"serial_no": d.serial_no,
-			}
-			for d in self.items
-		]
+		returns = []
+		for d in self.items:
+			if cint(d.inspected_in_note) and d.ownership == "Own":
+				# Good -> its good stock warehouse, Repairable -> repair, Beyond Repair -> scrap, in this same stock entry
+				every = self.serials_of(d.serial_no)
+				repairable, beyond = self.serials_of(d.repairable_serial_no), self.serials_of(d.beyond_repair_serial_no)
+				good = [x for x in every if x not in set(repairable) | set(beyond)]
+				for qty, target, serial_list in (
+					(d.good_qty, d.return_to_warehouse, good),
+					(d.repairable_qty, require_setting("repair_warehouse") if flt(d.repairable_qty) > 0 else None, repairable),
+					(d.beyond_repair_qty, require_setting("scrap_warehouse") if flt(d.beyond_repair_qty) > 0 else None, beyond),
+				):
+					if flt(qty) > 0:
+						returns.append({"item_code": d.item_code, "qty": qty, "s_warehouse": source(d), "t_warehouse": target,
+							"batch_no": d.batch_no, "serial_no": "\n".join(serial_list) if d.serial_no else None})
+				continue
+			returns.append({"item_code": d.item_code, "qty": d.returned_qty, "s_warehouse": source(d), "t_warehouse": d.target_warehouse,
+				"zero_value": d.ownership == "Cross Hire", "batch_no": d.batch_no, "serial_no": d.serial_no})
 		stock_entry = stock.make_stock_entry(self, "Material Transfer", returns, self.return_date)
 		self.db_set("stock_entry", stock_entry)
 		for d in self.items:
@@ -374,43 +423,22 @@ class HireOffHireNote(Document):
 						**dict(row, warehouse=origin or row["warehouse"]))
 					cross_hire_orders.add(d.cross_hire_order)
 
-		needs_inspection = any(cint(d.requires_inspection) and flt(d.returned_qty) for d in self.items)
+		# rows inspected on this note are done; only rows left for later wait for a Rental Return Inspection
+		deferred = any(cint(d.requires_inspection) and flt(d.returned_qty) and not cint(d.inspected_in_note) for d in self.items)
+		recorded = any(cint(d.inspected_in_note) for d in self.items)
 		self.db_set(
 			{
-				"inspection_status": "Pending" if needs_inspection else "Not Required",
-				"status": "Inspection Pending" if needs_inspection else "Completed",
+				"inspection_status": "Pending" if deferred else ("Completed" if recorded else "Not Required"),
+				"status": "Inspection Pending" if deferred else "Completed",
 			}
 		)
 		ledger.update_contract_progress(self.rental_contract)
 		for cho in cross_hire_orders:
 			ledger.update_cross_hire_progress(cho)
 		set_request_reference(self)
-		self.submit_inspection_if_recorded()
-
-	def submit_inspection_if_recorded(self):
-		"""Every row that needs inspection has its result entered on this note (Inspected ticked): the Rental
-		Return Inspection is made and submitted from it, by the same document and logic as a manual one, so its
-		stock movements, history and the Damage Settlement are unchanged. Otherwise the note stays Inspection Pending."""
-		rows = [d for d in self.items if cint(d.requires_inspection) and flt(d.returned_qty)]
-		if not rows or not all(cint(d.inspection_completed) for d in rows):
-			return
-		if frappe.db.exists("Rental Return Inspection", {"hire_off_hire_note": self.name, "docstatus": 1}):
-			return
-		inspection = build_inspection(self, inspection_date=self.return_date)
-		inspection.created_from_off_hire = 1
-		inspection.flags.ignore_permissions = True
-		inspection.insert()
-		inspection.submit()
-		self.db_set({"inspection_status": "Completed", "status": "Completed"})
 
 	def before_cancel(self):
 		excess.check_note_can_cancel(self)
-		# an inspection this note made from its own entries is cancelled with it; a manual one must be cancelled first, as before
-		for name in frappe.get_all("Rental Return Inspection", filters={"hire_off_hire_note": self.name, "docstatus": 1, "created_from_off_hire": 1}, pluck="name"):
-			inspection = frappe.get_doc("Rental Return Inspection", name)
-			inspection.flags.ignore_permissions = True
-			inspection.cancel()
-			self.flags.auto_inspection_cancelled = True
 
 	def on_cancel(self):
 		set_request_reference(self, completed=False)
@@ -422,8 +450,6 @@ class HireOffHireNote(Document):
 		ledger.delete_entries(self.doctype, self.name)
 		excess.cancel_registers(self)
 		self.db_set("status", "Cancelled")
-		if self.flags.auto_inspection_cancelled:
-			self.db_set("inspection_status", "Not Required")
 		ledger.update_contract_progress(self.rental_contract)
 		for cho in cross_hire_orders:
 			ledger.update_cross_hire_progress(cho)
@@ -458,8 +484,7 @@ def get_items_at_site(rental_contract: str):
 
 
 def build_inspection(source, inspection_date=None):
-	"""A Rental Return Inspection from the note's rows: Good is Returned less Repairable and Beyond Repair,
-	which are the quantities entered on the note (all Good when nothing was entered)."""
+	"""A Rental Return Inspection for the rows still waiting for inspection (rows inspected on the note are done and are left out)."""
 	target = frappe.new_doc("Rental Return Inspection")
 	target.update(
 		{
@@ -474,7 +499,7 @@ def build_inspection(source, inspection_date=None):
 		}
 	)
 	for d in source.items:
-		if cint(d.requires_inspection) and flt(d.returned_qty):
+		if cint(d.requires_inspection) and flt(d.returned_qty) and not cint(d.get("inspected_in_note")):
 			repairable, beyond = flt(d.get("repairable_qty")), flt(d.get("beyond_repair_qty"))
 			target.append(
 				"items",
@@ -553,6 +578,10 @@ def make_damage_settlement(source_name: str, target_doc=None):
 
 	for d in source.items:
 		add(d, "Lost", d.lost_qty)
+		if cint(d.inspected_in_note):
+			# inspected on the note itself (no separate Return Inspection exists for these rows)
+			add(d, "Repairable", d.repairable_qty)
+			add(d, "Beyond Repair", d.beyond_repair_qty)
 	inspection = frappe.db.get_value("Rental Return Inspection", {"hire_off_hire_note": source.name, "docstatus": 1}, "name")
 	if inspection:
 		for d in frappe.get_doc("Rental Return Inspection", inspection).items:
