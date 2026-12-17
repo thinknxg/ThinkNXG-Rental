@@ -31,6 +31,30 @@ class TestHireReferences(tmw.TestMultiWarehouse):
 		self.assertTrue(meta.get_field("customer_reference").in_list_view)
 		self.assertTrue(meta.get_field("customer_reference").in_standard_filter)
 
+	def test_one_search_finds_the_open_hire_order_by_any_reference(self):
+		from thinknxg_rental.thinknxg_rental.doctype.hire_off_hire_note import hire_off_hire_note as hn
+		item, rc = self.on_site(10)
+		c = frappe.get_doc("Rental Contract", rc)
+		frappe.db.set_value("Rental Contract", rc, "customer_reference", LPO)
+		query = lambda fn, txt: [r[0] for r in fn("Hire Order", txt, "name", 0, 20, {"company": self.company})]
+		for txt in (LPO, c.customer_name, c.rental_site, c.hire_order, rc):
+			self.assertIn(c.hire_order, query(hn.search_hire_orders, txt), txt)
+			self.assertIn(rc, [r[0] for r in hn.search_open_contracts("Rental Contract", txt, "name", 0, 20, {"company": self.company})], txt)
+		self.assertEqual(hn.get_contract_of_hire_order(c.hire_order), rc)
+		# nothing at site any more: no longer offered
+		self.off_hire(rc, [{"item_code": item, "ownership": "Own", "returned_qty": 10}])
+		self.assertNotIn(c.hire_order, query(hn.search_hire_orders, LPO))
+		self.assertNotIn(c.hire_order, query(hn.search_hire_orders, ""))
+
+	def test_a_hire_order_of_another_contract_is_refused(self):
+		_item, rc = self.on_site(5)
+		_item2, other = self.on_site(5)
+		doc = frappe.get_doc({"doctype": "Hire Off-Hire Note", "company": self.company, "rental_contract": rc,
+			"hire_order": frappe.db.get_value("Rental Contract", other, "hire_order"), "off_hire_date": nowdate(), "return_date": nowdate(),
+			"items": [{"item_code": _item, "ownership": "Own", "returned_qty": 1}]})
+		with self.assertRaises(frappe.ValidationError):
+			doc.insert()
+
 	def test_lpo_reaches_the_contract_and_the_off_hire_note(self):
 		item, rc = self.on_site(10)
 		ho = frappe.db.get_value("Rental Contract", rc, "hire_order")

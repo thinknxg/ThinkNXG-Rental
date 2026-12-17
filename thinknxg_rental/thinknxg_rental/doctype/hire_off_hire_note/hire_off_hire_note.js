@@ -1,6 +1,9 @@
 frappe.ui.form.on("Hire Off-Hire Note", {
 	setup(frm) {
-		frm.set_query("rental_contract", () => ({ filters: { docstatus: 1, status: ["in", ["On Hire", "Active"]] } }));
+		const base = "thinknxg_rental.thinknxg_rental.doctype.hire_off_hire_note.hire_off_hire_note.";
+		// one search for both fields: Customer Reference / LPO, Customer, Rental Site, Project, Hire Order or Rental Contract
+		frm.set_query("hire_order", () => ({ query: base + "search_hire_orders", filters: { company: frm.doc.company } }));
+		frm.set_query("rental_contract", () => ({ query: base + "search_open_contracts", filters: { company: frm.doc.company } }));
 		// own material: an own rental warehouse or the inspection warehouse; cross hire: a cross hire warehouse
 		Promise.all([thinknxg_rental.rental_warehouses(), frappe.db.get_single_value("Rental Settings", "inspection_warehouse")]).then(([list, inspection]) => {
 			const of = (kind) => list.filter((w) => w.category === kind).map((w) => w.warehouse);
@@ -52,8 +55,27 @@ frappe.ui.form.on("Hire Off-Hire Note", {
 		});
 		frm.refresh_field("items");
 	},
+	// picking a Hire Order selects its contract; the contract handler below then fills customer, reference, site, project and the items
+	hire_order(frm) {
+		if (!frm.doc.hire_order || frm.__hire_order_from_contract) return;
+		frappe.call({
+			method: "thinknxg_rental.thinknxg_rental.doctype.hire_off_hire_note.hire_off_hire_note.get_contract_of_hire_order",
+			args: { hire_order: frm.doc.hire_order },
+			callback(r) {
+				if (r.message && r.message !== frm.doc.rental_contract) {
+					frm.clear_table("items");
+					frm.set_value("rental_contract", r.message);
+				}
+			},
+		});
+	},
 	rental_contract(frm) {
 		if (!frm.doc.rental_contract) return;
+		frm.__hire_order_from_contract = true;
+		frappe.db.get_value("Rental Contract", frm.doc.rental_contract, ["hire_order", "customer_reference"]).then((r) => {
+			if (r.message) { frm.set_value("hire_order", r.message.hire_order); frm.set_value("customer_reference", r.message.customer_reference); }
+			frm.__hire_order_from_contract = false;
+		});
 		frappe.db.get_value("Rental Contract", frm.doc.rental_contract, "grace_days").then((r) => {
 			frm.set_value("grace_days", (r.message && r.message.grace_days) || 0);
 		});

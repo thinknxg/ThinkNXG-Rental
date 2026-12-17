@@ -69,7 +69,8 @@
    "options": "Rental Contract",
    "reqd": 1,
    "in_list_view": 1,
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "description": "Searchable by Customer Reference / LPO, Customer, Rental Site, Project, Hire Order or Rental Contract"
   },
   {
    "fieldname": "customer",
@@ -322,10 +323,9 @@
    "fieldtype": "Link",
    "label": "Hire Order",
    "options": "Hire Order",
-   "read_only": 1,
    "in_standard_filter": 1,
-   "fetch_from": "rental_contract.hire_order",
-   "search_index": 1
+   "search_index": 1,
+   "description": "Search by Customer Reference / LPO, Customer, Rental Site, Project, Hire Order or Rental Contract"
   },
   {
    "fieldname": "hire_order_contract",

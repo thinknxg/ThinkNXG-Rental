@@ -15,6 +15,8 @@ class HireOffHireNote(Document):
 		self._contract = frappe.get_doc("Rental Contract", self.rental_contract)
 		if self._contract.docstatus != 1 or self._contract.status in ("Completed", "Cancelled"):
 			frappe.throw(_("Contract {0} is not live").format(self.rental_contract))
+		if self.hire_order and self._contract.hire_order and self.hire_order != self._contract.hire_order:
+			frappe.throw(_("Hire Order {0} does not belong to Rental Contract {1}").format(self.hire_order, self.rental_contract))
 		for field in ("customer", "customer_name", "rental_site", "project", "customer_reference", "hire_order", "hire_order_contract"):
 			self.set(field, self._contract.get(field))
 		self.set_last_billable_date()
@@ -453,6 +455,53 @@ class HireOffHireNote(Document):
 		ledger.update_contract_progress(self.rental_contract)
 		for cho in cross_hire_orders:
 			ledger.update_cross_hire_progress(cho)
+
+
+OPEN_CONTRACT_STATUS = ("On Hire", "Active")
+SEARCH_FIELDS = ("name", "hire_order", "customer", "customer_name", "rental_site", "project", "customer_reference")
+
+
+def open_contracts(txt="", start=0, page_len=20, company=None):
+	"""The one search behind both the Hire Order and the Rental Contract field of the note: a contract that is
+	submitted, on hire, with material still at site, found by any of Customer Reference, Customer, Rental Site,
+	Project, Hire Order or Rental Contract. Permissions of the user apply."""
+	filters = {"docstatus": 1, "status": ["in", list(OPEN_CONTRACT_STATUS)], "total_at_site_qty": [">", 0]}
+	if company:
+		filters["company"] = company
+	txt = (txt or "").strip()
+	or_filters = [[f, "like", f"%{txt}%"] for f in SEARCH_FIELDS] if txt else None
+	return frappe.get_list("Rental Contract", filters=filters, or_filters=or_filters, start=cint(start), page_length=cint(page_len),
+		fields=["name", "hire_order", "customer_name", "customer_reference", "rental_site", "project"], order_by="modified desc")
+
+
+@frappe.whitelist()
+def search_hire_orders(doctype, txt, searchfield, start, page_len, filters):
+	"""Link query of Hire Order on the note: one row per open Hire Order, described by customer, reference and site."""
+	filters = frappe.parse_json(filters) if isinstance(filters, str) else (filters or {})
+	out, seen = [], set()
+	for r in open_contracts(txt, start, page_len, filters.get("company")):
+		if r.hire_order and r.hire_order not in seen:
+			seen.add(r.hire_order)
+			out.append((r.hire_order, " | ".join(filter(None, (r.customer_name, r.customer_reference, r.rental_site, r.name)))))
+	return out
+
+
+@frappe.whitelist()
+def search_open_contracts(doctype, txt, searchfield, start, page_len, filters):
+	"""Link query of Rental Contract on the note (same search as search_hire_orders)."""
+	filters = frappe.parse_json(filters) if isinstance(filters, str) else (filters or {})
+	return [(r.name, " | ".join(filter(None, (r.customer_name, r.customer_reference, r.rental_site, r.hire_order))))
+		for r in open_contracts(txt, start, page_len, filters.get("company"))]
+
+
+@frappe.whitelist()
+def get_contract_of_hire_order(hire_order: str):
+	"""The open Rental Contract of a Hire Order picked on the note."""
+	frappe.has_permission("Hire Order", "read", hire_order, throw=True)
+	name = frappe.db.get_value("Rental Contract", {"hire_order": hire_order, "docstatus": 1, "status": ["in", list(OPEN_CONTRACT_STATUS)]}, "name")
+	if not name:
+		frappe.throw(_("Hire Order {0} has no rental contract on hire").format(hire_order))
+	return name
 
 
 @frappe.whitelist()
