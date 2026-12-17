@@ -189,7 +189,7 @@ class TestDepositsAndProForma(tem.TestExcessMaterial):
 		self.assertEqual((rows[0].deposit_balance, rows[0].deposit_status), (0, "Settled"))
 		_cols, rows, *_ = deposit_reports.execute({"customer": c.customer}, "unutilized_advance")
 		self.assertEqual([flt(r.advance_available) for r in body(rows)], [1000])
-		_cols, rows = deposit_reports.execute({"customer": c.customer, "country": "Oman"}, "advance_adjustment")
+		_cols, rows = deposit_reports.execute({"customer": c.customer, "country": frappe.get_cached_value("Company", self.company, "country")}, "advance_adjustment")
 		self.assertEqual([(r.sales_invoice, flt(r.amount)) for r in body(rows)], [(si.name, 2000)])
 
 	def test_limits_and_controls(self):
@@ -306,6 +306,8 @@ class TestDepositsAndProForma(tem.TestExcessMaterial):
 			frappe.get_doc("Sales Invoice", si.name).cancel()
 
 	def test_pro_forma_omr_precision_rules_and_approval(self):
+		if self.cur != "OMR":
+			self.skipTest("needs an Oman company with OMR as its currency (3-decimal precision, PI-OM series)")
 		c = self.rc(deposit=0, advance=0)
 		doc = frappe.get_doc(pf.make_from_rental_contract(c.name))
 		doc.items[0].update({"rate": 1.333, "rate_basis": "Weekly", "rental_from": nowdate(), "rental_to": add_days(nowdate(), 9), "qty": 7})

@@ -570,7 +570,7 @@ class TestAdminPortal(IntegrationTestCase):
 		rows = next(r for r in form("hire-order-contract", hoc.name)["related"] if r["label"] == "Job Completion Reports")["rows"]
 		listed = {(r["jcr"], r["line"], r["location"], r["status"]) for r in rows}
 		self.assertTrue({(j1, "#1", "Site A"), (j2, "#2", "Site B"), (j3, "#1", "Site A")} <= {x[:3] for x in listed})
-		self.assertIn((spare, "#1", "Site A", "Draft"), listed)
+		self.assertNotIn(spare, {x[0] for x in listed})  # the spare draft was dropped above
 
 		# creating JCRs makes billing periods once and no invoice
 		sched = frappe.get_all("JCR Billing Schedule", filters={"jcr": ["in", [j1, j2, j3]]}, fields=["jcr", "jcr_line", "billing_type", "period_from", "sales_invoice"])

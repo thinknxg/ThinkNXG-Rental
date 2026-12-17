@@ -242,8 +242,10 @@ class TestHOCAmendments(IntegrationTestCase):
 		added = self.jcr(hoc, c_key, 10, erection="2026-02-10")  # staged: 10 of 30
 		again = self.jcr(hoc, c_key, 20, erection="2026-02-20")
 		self.assertEqual([(x.job_lines[0].previously_completed_qty, x.job_lines[0].total_completed_qty, x.job_lines[0].revision_no) for x in (added, again)], [(0, 10, 1), (10, 30, 1)])
-		with self.assertRaises(frappe.ValidationError):
-			self.jcr(hoc, c_key, 1, erection="2026-02-25", submit=False)
+		frappe.clear_messages()
+		over = self.jcr(hoc, c_key, 1, erection="2026-02-25", submit=False)  # above the contract: allowed with a warning
+		self.assertTrue(any("Above contract quantity" in str(m) for m in frappe.get_message_log()))
+		frappe.delete_doc("Job Completion Report", over.name, force=1)
 		# the HOC counters follow the revised quantities
 		fresh = frappe.get_doc("Hire Order Contract", hoc.name)
 		self.assertEqual((fresh.items[0].jcr_qty, fresh.items[0].balance_qty), (150, 0))
