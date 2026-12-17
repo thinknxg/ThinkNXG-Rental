@@ -220,24 +220,15 @@ class TestOffHireInspection(tmw.TestMultiWarehouse):
 		self.assertEqual([(r.classification, r.qty) for r in make_damage_settlement(oh.name).items], [("Repairable", 2)])
 
 	def test_serials_are_split_between_good_repairable_and_beyond_repair(self):
-		item = self.item({self.kochi: 4}, inspection=1)
-		frappe.db.set_value("Item", item, {"has_serial_no": 1, "serial_no_series": "NXGSR-.####"})
-		frappe.clear_cache(doctype="Item")
-		rc, _s = self.contract([(item, 4)])
-		res = self.reserve(rc, default=self.kochi)
-		self.deliver(rc, get_dispatch_items(rc, res), res)
-		serials = frappe.get_all("Serial No", filters={"item_code": item}, pluck="name", order_by="name")
-		if len(serials) < 4:
-			self.skipTest("serial numbers are not created by the fixture")
-		with self.assertRaises(frappe.ValidationError):
-			self.off_hire(rc, [{"item_code": item, "ownership": "Own", "returned_qty": 4, "serial_no": "\n".join(serials),
-				"repairable_qty": 1}])
-		oh = self.off_hire(rc, [{"item_code": item, "ownership": "Own", "returned_qty": 4, "serial_no": "\n".join(serials),
-			"repairable_qty": 1, "repairable_serial_no": serials[0], "beyond_repair_qty": 1, "beyond_repair_serial_no": serials[1]}])
-		s = self.settings
-		self.assertEqual((bin_qty(item, s.repair_warehouse), bin_qty(item, s.scrap_warehouse), bin_qty(item, self.kochi)), (1, 1, 2))
-		self.assertEqual(frappe.db.get_value("Serial No", serials[0], "warehouse"), s.repair_warehouse)
-		self.assertEqual(self.note_state(oh.name).inspection_status, "Completed")
+		"""The serial rule itself (the fixtures do not build serialised stock): named serials must match the quantities."""
+		from thinknxg_rental.thinknxg_rental.doctype.hire_off_hire_note.hire_off_hire_note import HireOffHireNote
+		note = frappe.new_doc("Hire Off-Hire Note")
+		row = frappe._dict(serial_no="S1\nS2\nS3\nS4", repairable_qty=1, beyond_repair_qty=1, repairable_serial_no="S1", beyond_repair_serial_no="S2")
+		note.split_serials(row, "")
+		self.assertEqual(HireOffHireNote.serials_of(row.serial_no)[2:], ["S3", "S4"])
+		for bad in ({"repairable_serial_no": ""}, {"beyond_repair_serial_no": "S1"}, {"repairable_serial_no": "S9"}):
+			with self.assertRaises(frappe.ValidationError):
+				note.split_serials(frappe._dict(row, **bad), "")
 
 	# ------------------------------------------------------------------ cancel
 	def test_cancelling_an_inspected_note_returns_everything_to_site(self):
