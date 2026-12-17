@@ -206,11 +206,9 @@ class TestSubcontractingFlow(ts.TestSubcontracting):
 		w.save()
 		w = self.approve(w)
 		self.assertEqual(flt(w.advance_amount), 200)
-		pe_name = frappe.get_attr("thinknxg_rental.thinknxg_rental_subcontracting.doctype.subcontract_work_order.subcontract_work_order.make_advance_payment")(w.name, 200)
+		pe_name = frappe.get_attr("thinknxg_rental.thinknxg_rental_subcontracting.doctype.subcontract_work_order.subcontract_work_order.make_advance_payment")(w.name, 200, reference_no="TEST-ADV-1")
 		pe = frappe.get_doc("Payment Entry", pe_name)
 		self.assertEqual(pe.subcontract_work_order, w.name)
-		# Accounts finishes the draft: a bank payment needs its reference number and date before it can be submitted
-		pe.reference_no, pe.reference_date = "TEST-ADV-1", nowdate()
 		pe.submit()
 		with self.assertRaises(frappe.ValidationError):
 			frappe.get_doc({"doctype": "Payment Entry", "payment_type": "Pay", "party_type": "Supplier", "party": sup, "company": w.company, "posting_date": nowdate(),
