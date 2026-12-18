@@ -254,11 +254,6 @@ def work_queue(stock, limit=40):
 			order_by="posting_date asc", limit=limit):
 			add("delivery", _("Delivery order in draft"), r.customer_name, "Hire Delivery Order", r.name, f"deliveries/{r.name}",
 				"high" if getdate(r.posting_date) <= today else "normal", r.posting_date, due=r.posting_date, action=_("Submit"))
-	if readable("Hire Off-Hire Note"):
-		for r in frappe.get_list("Hire Off-Hire Note", filters={"docstatus": 1, "inspection_status": "Pending"},
-			fields=["name", "customer_name", "return_date"], order_by="return_date asc", limit=limit):
-			add("inspection", _("Returned material awaiting inspection"), r.customer_name, "Hire Off-Hire Note", r.name, f"off-hire/{r.name}",
-				"high" if date_diff(today, r.return_date) >= 2 else "normal", r.return_date, action=_("Inspect"))
 	if readable("Rental Damage Settlement"):
 		for r in frappe.get_list("Rental Damage Settlement", filters={"docstatus": 1, "status": "To Invoice"},
 			fields=["name", "customer_name", "posting_date", "grand_total"], order_by="posting_date asc", limit=limit):

@@ -4,12 +4,12 @@ frappe.ui.form.on("Hire Off-Hire Note", {
 		// one search for both fields: Customer Reference / LPO, Customer, Rental Site, Project, Hire Order or Rental Contract
 		frm.set_query("hire_order", () => ({ query: base + "search_hire_orders", filters: { company: frm.doc.company } }));
 		frm.set_query("rental_contract", () => ({ query: base + "search_open_contracts", filters: { company: frm.doc.company } }));
-		// own material: an own rental warehouse or the inspection warehouse; cross hire: a cross hire warehouse
-		Promise.all([thinknxg_rental.rental_warehouses(), frappe.db.get_single_value("Rental Settings", "inspection_warehouse")]).then(([list, inspection]) => {
+		// own material: an own rental warehouse; cross hire: a cross hire warehouse
+		thinknxg_rental.rental_warehouses().then((list) => {
 			const of = (kind) => list.filter((w) => w.category === kind).map((w) => w.warehouse);
 			frm.set_query("target_warehouse", "items", (doc, cdt, cdn) => {
 				const cross = locals[cdt][cdn].ownership === "Cross Hire";
-				return { filters: { name: ["in", cross ? of("Cross Hire") : of("Own").concat(inspection ? [inspection] : [])], company: frm.doc.company } };
+				return { filters: { name: ["in", cross ? of("Cross Hire") : of("Own")], company: frm.doc.company } };
 			});
 			frm.set_query("return_to_warehouse", "items", () => ({ filters: { name: ["in", of("Own")], company: frm.doc.company } }));
 			frm.set_query("delivered_from", "items", () => ({ filters: { name: ["in", list.map((w) => w.warehouse)] } }));
@@ -21,11 +21,7 @@ frappe.ui.form.on("Hire Off-Hire Note", {
 			frm.add_custom_button(__("Get Items at Site"), () => frm.trigger("get_items"));
 		}
 		if (frm.doc.docstatus !== 1) return;
-		if (frm.doc.inspection_status === "Pending") {
-			frm.add_custom_button(__("Return Inspection"), () => frappe.model.open_mapped_doc({ method: base + "make_inspection", frm }), __("Create"));
-		} else {
-			frm.add_custom_button(__("Damage Settlement"), () => frappe.model.open_mapped_doc({ method: base + "make_damage_settlement", frm }), __("Create"));
-		}
+		frm.add_custom_button(__("Damage Settlement"), () => frappe.model.open_mapped_doc({ method: base + "make_damage_settlement", frm }), __("Create"));
 		// excess material: return it to the customer, or settle outstanding material against it
 		const rental = "thinknxg_rental.thinknxg_rental.doctype.";
 		if (flt(frm.doc.total_excess_qty) > 0 && !["Settled", "Cancelled"].includes(frm.doc.excess_status)) {
@@ -44,16 +40,6 @@ frappe.ui.form.on("Hire Off-Hire Note", {
 			frm.add_custom_button(__("Adjustment History"), () => thinknxg_rental.excess_history({ hire_off_hire_note: frm.doc.name }), __("View"));
 		}
 		frm.page.set_inner_btn_group_as_primary(__("Create"));
-	},
-	// one tick for a return that came back entirely in good condition: every row is marked inspected, nothing repairable or beyond repair
-	all_returned_good(frm) {
-		const on = frm.doc.all_returned_good ? 1 : 0;
-		(frm.doc.items || []).forEach((d) => {
-			const values = { inspection_completed: on };
-			if (on) Object.assign(values, { repairable_qty: 0, beyond_repair_qty: 0 });
-			frappe.model.set_value(d.doctype, d.name, values);
-		});
-		frm.refresh_field("items");
 	},
 	// picking a Hire Order selects its contract; the contract handler below then fills customer, reference, site, project and the items
 	hire_order(frm) {
@@ -107,19 +93,12 @@ thinknxg_rental.off_hire_good = function (frm, cdt, cdn) {
 	const values = { good_qty: good };
 	if (flt(d.repairable_qty) || flt(d.beyond_repair_qty)) values.inspection_completed = 1;
 	frappe.model.set_value(cdt, cdn, values);
-	// a row that is not ticked, or has a repair quantity, means the whole return is no longer "all good"
-	if (frm.doc.all_returned_good && (flt(d.repairable_qty) || flt(d.beyond_repair_qty) || !d.inspection_completed)) {
-		frm.set_value("all_returned_good", 0);
-	}
 };
 
 frappe.ui.form.on("Hire Off-Hire Item", {
 	returned_qty: (frm, cdt, cdn) => thinknxg_rental.off_hire_good(frm, cdt, cdn),
 	repairable_qty: (frm, cdt, cdn) => thinknxg_rental.off_hire_good(frm, cdt, cdn),
 	beyond_repair_qty: (frm, cdt, cdn) => thinknxg_rental.off_hire_good(frm, cdt, cdn),
-	inspection_completed(frm, cdt, cdn) {
-		if (frm.doc.all_returned_good && !locals[cdt][cdn].inspection_completed) frm.set_value("all_returned_good", 0);
-	},
 	received_qty(frm, cdt, cdn) {
 		const d = locals[cdt][cdn];
 		if (!flt(d.received_qty)) return;

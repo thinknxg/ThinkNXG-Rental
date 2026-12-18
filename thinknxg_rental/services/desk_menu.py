@@ -2,7 +2,7 @@
 
 The bar has the same documents, in the same order, as the admin portal (/rental/admin): the
 document flow Lead -> Quotation -> Rental Site -> Hire Order / Hire Order Contract -> Rental Contract
--> Reservation / Cross Hire Order -> Delivery Order -> JCR / Off-Hire Note -> Return Inspection ->
+-> Reservation / Cross Hire Order -> Delivery Order -> JCR / Off-Hire Note ->
 Damage Settlement -> Sales Invoice, then the portal boards. Each item opens the desk list, with a
 "+" for a new document and a link to the same entry in the admin portal.
 
@@ -53,7 +53,6 @@ MENU = [
 		dict(doctype="Purchase Invoice"),
 	]),
 	dict(label="Returns & Billing", items=[
-		dict(entry="return-inspection", doctype="Rental Return Inspection", label="Return Inspection"),
 		dict(entry="damage-settlement", doctype="Rental Damage Settlement", label="Damage Settlement"),
 		dict(entry="sales-invoice", doctype="Sales Invoice"),
 		dict(doctype="Rental Billing Schedule"),
@@ -145,7 +144,7 @@ MENU = [
 FLOW = [
 	["Lead"], ["Quotation"], ["Rental Site"], ["Hire Order", "Hire Order Contract"], ["Rental Contract"],
 	["Rental Material Reservation", "Cross Hire Order"], ["Hire Delivery Order"],
-	["Job Completion Report", "Hire Off-Hire Note"], ["Rental Return Inspection"], ["Rental Damage Settlement"],
+	["Job Completion Report", "Hire Off-Hire Note"], ["Rental Damage Settlement"],
 	["Sales Invoice"],
 ]
 

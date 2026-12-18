@@ -51,7 +51,6 @@ doc_events = {
 	"Journal Entry": {"before_cancel": "thinknxg_rental.services.deposits.journal_entry_before_cancel"},
 	"Hire Delivery Order": {"on_submit": _N + "delivery_submitted"},
 	"Hire Off-Hire Note": {"on_submit": _N + "off_hire_submitted"},
-	"Rental Return Inspection": {"on_submit": _N + "inspection_submitted"},
 	"Payment Entry": {"on_submit": _N + "payment_submitted", "validate": "thinknxg_rental.events.subcontracting.payment_entry_validate"},
 	"Sales Order": {"on_submit": _N + "sales_order_submitted"},
 	# warn (never block) when a Customer has the same name or Tax ID as another (services/customer_dedupe.py)
@@ -156,7 +155,6 @@ doctype_js = {
 	"Excess Material Conversion Entry": ["public/js/rental_warehouses.js", "public/js/excess_material.js"],
 	"Excess Material Abandonment": "public/js/excess_material.js",
 	"Cross Hire Order": "public/js/rental_warehouses.js",
-	"Rental Return Inspection": "public/js/rental_warehouses.js",
 }
 
 # Command Center: one single-page application answers every path under /rental/admin

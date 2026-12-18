@@ -336,9 +336,6 @@
 		if (r.request) steps.push({ title: __("Return requested"), detail: r.request, route: "requests/" + r.request, icon: "undo-2" });
 		steps.push({ title: __("Off hire from"), date: r.off_hire_date, icon: "calendar-check", detail: r.last_billable_date ? __("billed up to {0}", [cp.date(r.last_billable_date)]) : null });
 		steps.push({ title: __("Material collected"), date: r.return_date, icon: "package-open", detail: __("{0} units", [cp.qty(r.total_returned_qty)]) });
-		if (r.inspection) steps.push({ title: __("Inspection completed"), date: r.inspection.inspection_date, icon: "search-check",
-			detail: __("{0} good, {1} repairable, {2} beyond repair", [cp.qty(r.inspection.total_good_qty), cp.qty(r.inspection.total_repairable_qty), cp.qty(r.inspection.total_damaged_qty)]) });
-		else if (r.inspection_status === "Pending") steps.push({ title: __("Inspection in progress"), icon: "search-check" });
 		ctx.main.replaceChildren(cp.pageHead(r.name, null, [cp.pdfBtn("Hire Off-Hire Note", r.name, __("Return note"))]),
 			el("div", { style: { margin: "-10px 0 18px", display: "flex", gap: "8px" } }, cp.badge(r.status), cp.badge(__("{0} return", [__(r.off_hire_type)]), "plain")),
 			el("div", { class: "cp-grid cp-grid--main" }, el("div", { class: "cp-stack" },

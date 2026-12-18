@@ -16,7 +16,7 @@ from thinknxg_rental.services import damage_charges
 from thinknxg_rental.services.deal_flow import make_hire_order_contract_from_quotation, make_hire_order_from_quotation
 from thinknxg_rental.tests.test_admin_portal import STAFF, _leaf, create, ensure_item, form, prepare, save
 from thinknxg_rental.thinknxg_rental.doctype.hire_delivery_order.hire_delivery_order import get_dispatch_items
-from thinknxg_rental.thinknxg_rental.doctype.hire_off_hire_note.hire_off_hire_note import make_damage_settlement, make_inspection
+from thinknxg_rental.thinknxg_rental.doctype.hire_off_hire_note.hire_off_hire_note import make_damage_settlement
 from thinknxg_rental.thinknxg_rental.doctype.hire_order_contract.hire_order_contract import make_rental_contract
 
 PROFILE = {"lost_charge": 1000, "beyond_repair_charge": 700, "repair_charge": 300}
@@ -122,16 +122,10 @@ class TestDamageCharges(IntegrationTestCase):
 		date = add_days(nowdate(), -2)
 		oh = frappe.get_doc({"doctype": "Hire Off-Hire Note", "company": self.company, "rental_contract": contract,
 			"off_hire_date": date, "return_date": date, "items": [{"item_code": row.item_code, "ownership": "Own",
-				"returned_qty": flt(row.qty) - lost, "lost_qty": lost, "target_warehouse": self.settings.inspection_warehouse,
-				"return_to_warehouse": self.yard}]})
+				"returned_qty": flt(row.qty) - lost, "lost_qty": lost, "repairable_qty": repairable,
+				"beyond_repair_qty": beyond, "inspection_completed": 1, "return_to_warehouse": self.yard}]})
 		oh.insert()
 		oh.submit()
-		ins = make_inspection(oh.name)
-		d = ins.items[0]
-		d.repairable_qty, d.damaged_qty = repairable, beyond
-		d.good_qty = flt(d.returned_qty) - repairable - beyond
-		ins.insert()
-		ins.submit()
 		return oh.reload() or oh
 
 	def settle(self, off_hire_note):

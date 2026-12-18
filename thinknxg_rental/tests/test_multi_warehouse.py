@@ -131,6 +131,8 @@ class TestMultiWarehouse(IntegrationTestCase):
 
 	def off_hire(self, rental_contract, items, days_ago=5, submit=True):
 		date = add_days(nowdate(), -days_ago)
+		for row in items:  # returns are inspected on the note: unless a test says otherwise the row is ticked Inspected
+			row.setdefault("inspection_completed", 1)
 		doc = frappe.get_doc({"doctype": "Hire Off-Hire Note", "company": self.company, "rental_contract": rental_contract,
 			"off_hire_date": date, "return_date": date, "items": items})
 		doc.insert()
@@ -397,7 +399,7 @@ class TestMultiWarehouse(IntegrationTestCase):
 		self.off_hire(rc, [{"item_code": genset, "ownership": "Cross Hire", "cross_hire_order": cho.name, "returned_qty": 3}])
 		self.assertEqual(bin_qty(genset, site_x), 3)  # waits at site for the supplier
 
-	# ------------------------------------------------------------------ G: inspection
+	# ------------------------------------------------------------------ G: inspection (recorded on the note)
 	def test_g_inspection_routes_each_quantity(self):
 		inspect = frappe.db.get_single_value("Rental Settings", "inspection_required")
 		frappe.db.set_single_value("Rental Settings", "inspection_required", 1)
@@ -408,33 +410,19 @@ class TestMultiWarehouse(IntegrationTestCase):
 			rc, _site = self.contract([(item, 20)])
 			res = self.reserve(rc, default=self.kochi)
 			self.deliver(rc, get_dispatch_items(rc, res), res)
-			# Calicut chosen as the return warehouse: it goes to inspection first, good stock to Calicut
-			oh = self.off_hire(rc, [{"item_code": item, "ownership": "Own", "returned_qty": 20, "target_warehouse": self.calicut}])
+			# Calicut chosen as the return warehouse: good stock goes there, repairable and beyond repair to their warehouses
+			oh = self.off_hire(rc, [{"item_code": item, "ownership": "Own", "returned_qty": 20, "target_warehouse": self.calicut,
+				"repairable_qty": 3, "beyond_repair_qty": 2}])
 			d = oh.items[0]
-			self.assertEqual((d.target_warehouse, d.return_to_warehouse, d.requires_inspection), (s.inspection_warehouse, self.calicut, 1))
-			self.assertEqual(bin_qty(item, s.inspection_warehouse), 20)
-			# under inspection is never available
-			self.assertEqual(rw.available_own_qty(item), 0)
-			statuses = {r.stock_status: r.qty for r in inventory.get_inventory({"item_code": item})}
-			self.assertEqual(statuses.get("Under Inspection"), 20)
-			self.assertNotIn("Available", statuses)
-			from thinknxg_rental.thinknxg_rental.doctype.hire_off_hire_note.hire_off_hire_note import make_inspection
-
-			ri = make_inspection(oh.name)
-			self.assertEqual(ri.items[0].good_warehouse, self.calicut)
-			ri.items[0].update({"good_qty": 15, "repairable_qty": 3, "damaged_qty": 2})
-			ri.insert()
-			ri.submit()
+			self.assertEqual((d.target_warehouse, d.return_to_warehouse, d.requires_inspection, d.good_qty), (self.calicut, self.calicut, 1, 15))
 			self.assertEqual((bin_qty(item, self.calicut), bin_qty(item, s.repair_warehouse), bin_qty(item, s.scrap_warehouse),
 				bin_qty(item, s.inspection_warehouse)), (15, 3, 2, 0))
 			# good stock can only go to an own rental warehouse
 			rc2, _site = self.contract([(item, 5)])
 			res2 = self.reserve(rc2, default=self.calicut)
 			self.deliver(rc2, get_dispatch_items(rc2, res2), res2, days_ago=0)
-			oh2 = self.off_hire(rc2, [{"item_code": item, "ownership": "Own", "returned_qty": 5}], days_ago=0)
-			ri2 = make_inspection(oh2.name)
-			ri2.items[0].good_warehouse = self.kochi_x
-			self.assertRaises(frappe.ValidationError, ri2.insert)
+			self.assertRaises(frappe.ValidationError, self.off_hire, rc2,
+				[{"item_code": item, "ownership": "Own", "returned_qty": 5, "target_warehouse": self.kochi_x}], days_ago=0)
 		finally:
 			frappe.db.set_single_value("Rental Settings", "inspection_required", inspect)
 			frappe.clear_cache(doctype="Rental Settings")
@@ -470,16 +458,9 @@ class TestMultiWarehouse(IntegrationTestCase):
 			res2 = self.reserve(rc2, default=self.kochi)
 			self.deliver(rc2, get_dispatch_items(rc2, res2), res2)
 			oh2 = self.off_hire(rc2, [{"item_code": item2, "ownership": "Own", "returned_qty": 10}])
-			from thinknxg_rental.thinknxg_rental.doctype.hire_off_hire_note.hire_off_hire_note import make_inspection
-
-			ri = make_inspection(oh2.name)
-			ri.insert()
-			ri.submit()
 			self.assertEqual(bin_qty(item2, self.kochi), 10)
-			ri.reload()
-			ri.cancel()
-			self.assertEqual((bin_qty(item2, self.kochi), bin_qty(item2, s.inspection_warehouse)), (0, 10))
-			self.assertEqual(frappe.db.get_value("Hire Off-Hire Note", oh2.name, "inspection_status"), "Pending")
+			oh2.cancel()
+			self.assertEqual((bin_qty(item2, self.kochi), bin_qty(item2, s.inspection_warehouse)), (0, 0))
 		finally:
 			frappe.db.set_single_value("Rental Settings", "inspection_required", inspect)
 			frappe.clear_cache(doctype="Rental Settings")

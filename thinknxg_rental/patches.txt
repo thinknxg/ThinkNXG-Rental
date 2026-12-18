@@ -3,6 +3,7 @@ thinknxg_rental.patches.v2_0.rename_contract_to_rental_contract
 thinknxg_rental.patches.v2_12.rename_subcontracting_module
 thinknxg_rental.patches.v2_12.rename_subcontracting_workspace
 thinknxg_rental.patches.v2_14.rename_hdo_purchase_invoice
+thinknxg_rental.patches.v2_15.remove_return_inspection
 
 [post_model_sync]
 thinknxg_rental.patches.v2_0.set_rental_sources

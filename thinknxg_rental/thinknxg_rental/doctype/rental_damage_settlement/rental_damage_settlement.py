@@ -62,8 +62,6 @@ class RentalDamageSettlement(Document):
 		if note.docstatus != 1:
 			frappe.throw(_("Off-Hire Note {0} is not submitted").format(note.name))
 		self.rental_contract = note.rental_contract
-		if note.inspection_status == "Pending":
-			frappe.throw(_("Complete the return inspection of Off-Hire Note {0} first").format(note.name), title=_("Inspection Pending"))
 		lost, returned = self._by_item(note, "lost_qty"), self._by_item(note, "returned_qty")
 		at_site = {k[0]: q for k, q in ledger.get_site_balance(note.rental_contract).items() if k[1] == "Own" and q > EPS}
 		other = self._other_settled()

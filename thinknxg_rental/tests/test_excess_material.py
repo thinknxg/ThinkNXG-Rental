@@ -104,7 +104,7 @@ class TestExcessMaterial(IntegrationTestCase):
 	def off_hire(self, contract, rows, days_ago=5, submit=True):
 		"""rows: (item, {returned_qty / received_qty / lost_qty / excess_qty})"""
 		date = add_days(nowdate(), -days_ago)
-		items = [dict({"item_code": code, "ownership": "Own"}, **values) for code, values in rows]
+		items = [dict({"item_code": code, "ownership": "Own", "inspection_completed": 1}, **values) for code, values in rows]
 		doc = frappe.get_doc({"doctype": "Hire Off-Hire Note", "company": self.company, "rental_contract": contract,
 			"off_hire_date": date, "return_date": date, "items": items})
 		doc.insert()

@@ -231,15 +231,8 @@ class TestAdminPortal(IntegrationTestCase):
 		self.assertRaises(frappe.ValidationError, save, "off-hire-note", oh2["doc"], True)
 
 		oh = form("off-hire-note", oh_name)
-		if "Create Return Inspection" in labels(oh):
-			key, ri = create(oh, "Create Return Inspection")
-			for r in ri["doc"]["items"]:
-				r.update(good_qty=15, repairable_qty=3, damaged_qty=2, damage_notes="bent")
-			ri_name = save("return-inspection", ri["doc"], submit=True)
-			ri = form("return-inspection", ri_name)
-			key, ds = create(ri, "Create Damage Settlement")
-		else:
-			key, ds = create(oh, "Create Damage Settlement")
+		self.assertNotIn("Create Return Inspection", labels(oh))
+		key, ds = create(oh, "Create Damage Settlement")
 		if not ds["doc"].get("items"):
 			ds["doc"]["items"] = [{"item_code": self.tube, "classification": "Beyond Repair", "qty": 2, "rate": 500, "liability_percent": 100}]
 		ds_name = save("damage-settlement", ds["doc"], submit=True)
