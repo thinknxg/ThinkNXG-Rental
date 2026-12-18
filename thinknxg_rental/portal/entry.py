@@ -946,6 +946,10 @@ ENTRY_TYPES = {
 				{"fieldname": "lost_qty", "w": 1.2},
 				{"fieldname": "excess_qty", "w": 1.2},
 				{"fieldname": "pending_qty", "w": 1.3, "ro": 1},
+				# the inspection result is entered here, as on the desk: Repairable and Beyond Repair are part of Returned
+				{"fieldname": "repairable_qty", "w": 1.2},
+				{"fieldname": "beyond_repair_qty", "w": 1.2},
+				{"fieldname": "inspection_completed", "w": 1},
 				# where it is moved now, and the own warehouse good stock ends up in (after inspection)
 				{"fieldname": "target_warehouse", "w": 2, "filters": RETURN_WH},
 				{"fieldname": "return_to_warehouse", "w": 2, "filters": OWN_WH},

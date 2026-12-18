@@ -219,7 +219,8 @@ class TestAdminPortal(IntegrationTestCase):
 		# partial return with damage
 		oh = form("off-hire-note", rental_contract=rc_name)
 		oh["doc"]["items"] = fill(oh)
-		oh["doc"]["items"] = [dict(r, returned_qty=20) for r in oh["doc"]["items"] if r["item_code"] == self.tube]
+		oh["doc"]["items"] = [dict(r, returned_qty=20, inspection_completed=1)
+			for r in oh["doc"]["items"] if r["item_code"] == self.tube]
 		oh_name = save("off-hire-note", oh["doc"], submit=True)
 		groups, totals = admin.get_site_groups(rc_name)
 		tube_row = next(r for g in groups for r in g.rows if r.item_code == self.tube and g.contract == rc_name)
