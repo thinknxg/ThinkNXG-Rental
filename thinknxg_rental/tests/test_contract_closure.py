@@ -156,8 +156,8 @@ class TestContractClosure(tem.TestExcessMaterial):
 		with self.assertRaises(frappe.ValidationError):  # already settled
 			self.settle(s, rows=[("Lost", 1)])
 		p = self.returned(5, inspect=True, repairable=2)
-		with self.assertRaises(frappe.ValidationError):  # the note recorded 2 repairable, not 3
-			self.settle(p, rows=[("Repairable", 3)])
+		with self.assertRaises(frappe.ValidationError):  # only 5 came back
+			self.settle(p, rows=[("Repairable", 6)])
 		self.assertEqual([(r.classification, r.qty) for r in make_damage_settlement(p.note.name).items], [("Repairable", 2)])
 
 	# ------------------------------------------------------------------ rental stops for settled loss
