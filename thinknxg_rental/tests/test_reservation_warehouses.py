@@ -36,6 +36,12 @@ class TestReservationWarehouses(IntegrationTestCase):
 			name = frappe.get_doc({"doctype": "Warehouse", "warehouse_name": "RW Second Yard", "company": cls.company,
 				"parent_warehouse": parent}).insert().name
 		cls.second_yard = name
+		# it only counts as an own rental warehouse once Rental Settings lists it
+		rs = frappe.get_doc("Rental Settings")
+		if name not in {r.warehouse for r in rs.own_rental_warehouses}:
+			rs.append("own_rental_warehouses", {"warehouse": name, "is_active": 1})
+			rs.save()
+			frappe.clear_cache(doctype="Rental Settings")
 		cls.prop = ensure_item("RW-PROP", "Reservation Test Prop")         # only in the second yard
 		cls.genset = ensure_item("RW-GENSET", "Reservation Test Genset")   # no own stock anywhere: cross hire
 		for code in (cls.prop, cls.genset):

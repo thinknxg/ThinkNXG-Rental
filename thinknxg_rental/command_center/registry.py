@@ -40,10 +40,8 @@ VIEWS = {
 		tabs=[("Standing", {"docstatus": 1, "status": ["in", ["Within Contract", "In Excess"]]}), ("Drafts", {"docstatus": 0}), ("All", {})]),
 	"deliveries": dict(kind="entry", entry="delivery-order", date_field="posting_date", party="customer"),
 	"off-hire": dict(kind="entry", entry="off-hire-note", date_field="return_date", party="customer",
-		columns=[("inspection_status", "Inspection")],
-		tabs=[("Inspection pending", {"docstatus": 1, "inspection_status": "Pending"}), ("Drafts", {"docstatus": 0}), ("All", {})]),
+		tabs=[("Drafts", {"docstatus": 0}), ("All", {})]),
 	"reservations": dict(kind="entry", entry="material-reservation", date_field="reservation_date", party="customer"),
-	"inspections": dict(kind="entry", entry="return-inspection", date_field="inspection_date", party="customer"),
 	"settlements": dict(kind="entry", entry="damage-settlement", date_field="posting_date", party="customer",
 		tabs=[("To invoice", {"docstatus": 1, "status": "To Invoice"}), ("Drafts", {"docstatus": 0}), ("All", {})]),
 	"cross-hire": dict(kind="entry", entry="cross-hire-order", date_field="order_date", party="supplier",
@@ -192,7 +190,6 @@ NAV = [
 		("reservations", "Material Reservations", "bookmark", "list"),
 		("inventory", "Rental Yard", "warehouse", "inventory"),
 		("material-at-site", "Material at Customer Sites", "construction", "material"),
-		("inspections", "Return Inspections", "search-check", "list"),
 		("settlements", "Damage Settlements", "shield-alert", "list"),
 		("reports/stock-availability", "Rental Stock Position", "boxes", "report"),
 		("reports/rental-inventory", "Inventory by Warehouse", "warehouse", "report"),
@@ -399,7 +396,7 @@ LEGACY_ROUTES = {"yard": "inventory", "suppliers": "supplier-position", "board":
 # Badge counts beside sidebar items: (doctype, filters). Cheap counts, no lists.
 BADGES = {
 	"requests": ("Rental Portal Request", {"status": "Open"}),
-	"off-hire": ("Hire Off-Hire Note", {"docstatus": 1, "inspection_status": "Pending"}),
+	"off-hire": ("Hire Off-Hire Note", {"docstatus": 0}),
 	"settlements": ("Rental Damage Settlement", {"docstatus": 1, "status": "To Invoice"}),
 	"deliveries": ("Hire Delivery Order", {"docstatus": 0}),
 	"jcr-billing": ("JCR Billing Schedule", {"status": "Pending"}),

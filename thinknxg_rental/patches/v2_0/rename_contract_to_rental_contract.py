@@ -9,7 +9,7 @@ RENAMES = (
 	("Hire Contract Extension", "Rental Contract Extension"),
 )
 LINKED = (
-	"Rental Material Reservation", "Hire Delivery Order", "Hire Off-Hire Note", "Rental Return Inspection",
+	"Rental Material Reservation", "Hire Delivery Order", "Hire Off-Hire Note",
 	"Rental Damage Settlement", "Rental Billing Schedule", "Rental Ownership Ledger", "Cross Hire Order",
 	"Rental Portal Request",
 )

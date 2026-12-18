@@ -69,12 +69,6 @@ def off_hire_submitted(doc, method=None):
 	notify(doc.customer, _("{0} units returned from {1} ({2})").format(f"{qty:g}", doc.rental_site, doc.name), doc.doctype, doc.name)
 
 
-def inspection_submitted(doc, method=None):
-	notify(doc.customer, _("Returned material inspected ({0}): {1} good, {2} repairable, {3} beyond repair").format(
-		doc.hire_off_hire_note, f"{flt(doc.total_good_qty):g}", f"{flt(doc.total_repairable_qty):g}", f"{flt(doc.total_damaged_qty):g}"),
-		doc.doctype, doc.name)
-
-
 def sales_invoice_submitted(doc, method=None):
 	if doc.is_return:
 		subject = _("Credit note {0} for {1} issued").format(doc.name, _money(abs(doc.grand_total), doc.currency))

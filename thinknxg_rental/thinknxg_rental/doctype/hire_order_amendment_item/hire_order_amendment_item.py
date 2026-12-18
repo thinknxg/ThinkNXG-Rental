@@ -1,5 +1,5 @@
 from frappe.model.document import Document
 
 
-class RentalReturnInspectionItem(Document):
+class HireOrderAmendmentItem(Document):
 	pass

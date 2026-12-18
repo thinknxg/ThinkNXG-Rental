@@ -95,6 +95,8 @@ class TestDepositsAndProForma(tem.TestExcessMaterial):
 	def setUp(self):
 		super().setUp()
 		self.profile = vat.get_profile(self.company)
+		# the scenarios were written on an Oman (OMR) company; on a company with another currency the same money rules apply in that currency
+		self.cur = frappe.get_cached_value("Company", self.company, "default_currency")
 
 	# ------------------------------------------------------------------ helpers
 	def rc(self, deposit=10000, advance=5000):
@@ -132,7 +134,7 @@ class TestDepositsAndProForma(tem.TestExcessMaterial):
 		self.assertEqual((b.deposit_required, b.advance_required, b.deposit_status, b.advance_status), (10000, 5000, "Not Collected", "Not Received"))
 		# 2. 6,000 deposit collected: 4,000 outstanding, posted as a liability (never income)
 		r = self.pay("Deposit Collection", 6000, rental_contract=c.name)
-		self.assertEqual((r.docstatus, r.status, r.currency), (1, "Posted", "OMR"))
+		self.assertEqual((r.docstatus, r.status, r.currency), (1, "Posted", self.cur))
 		b = self.balances(c.name)
 		self.assertEqual((b.deposit_collected, b.deposit_outstanding, b.deposit_status), (6000, 4000, "Partially Collected"))
 		self.assertEqual(gl_balance(dep, c.customer), 6000)
@@ -182,12 +184,12 @@ class TestDepositsAndProForma(tem.TestExcessMaterial):
 		_cols, ledger = deposit_reports.execute({"rental_contract": c.name}, "deposit_ledger")
 		self.assertEqual([flt(r.balance) for r in body(ledger)], [6000, 5000, 0])
 		total = [r for r in ledger if r.get("is_total_row")]
-		self.assertEqual([(r.currency, flt(r.credit), flt(r.debit)) for r in total], [("OMR", 6000, 6000)])  # one total per currency
+		self.assertEqual([(r.currency, flt(r.credit), flt(r.debit)) for r in total], [(self.cur, 6000, 6000)])  # one total per currency
 		_cols, rows, *_ = deposit_reports.execute({"rental_contract": c.name}, "contract_deposit")
 		self.assertEqual((rows[0].deposit_balance, rows[0].deposit_status), (0, "Settled"))
 		_cols, rows, *_ = deposit_reports.execute({"customer": c.customer}, "unutilized_advance")
 		self.assertEqual([flt(r.advance_available) for r in body(rows)], [1000])
-		_cols, rows = deposit_reports.execute({"customer": c.customer, "country": "Oman"}, "advance_adjustment")
+		_cols, rows = deposit_reports.execute({"customer": c.customer, "country": frappe.get_cached_value("Company", self.company, "country")}, "advance_adjustment")
 		self.assertEqual([(r.sales_invoice, flt(r.amount)) for r in body(rows)], [(si.name, 2000)])
 
 	def test_limits_and_controls(self):
@@ -304,6 +306,8 @@ class TestDepositsAndProForma(tem.TestExcessMaterial):
 			frappe.get_doc("Sales Invoice", si.name).cancel()
 
 	def test_pro_forma_omr_precision_rules_and_approval(self):
+		if self.cur != "OMR":
+			self.skipTest("needs an Oman company with OMR as its currency (3-decimal precision, PI-OM series)")
 		c = self.rc(deposit=0, advance=0)
 		doc = frappe.get_doc(pf.make_from_rental_contract(c.name))
 		doc.items[0].update({"rate": 1.333, "rate_basis": "Weekly", "rental_from": nowdate(), "rental_to": add_days(nowdate(), 9), "qty": 7})
@@ -434,7 +438,7 @@ class TestDepositsAndProForma(tem.TestExcessMaterial):
 			self.assertEqual(key, "pro-forma-invoice")
 			pi_name = save(key, pi["doc"])
 			boot = form(key, pi_name)
-			self.assertEqual(boot["doc"]["currency"], "OMR")
+			self.assertEqual(boot["doc"]["currency"], self.cur)
 			run(boot, "Submit for Approval")
 			E.submit_entry(key, pi_name)  # a Rental Manager approves
 			boot = form(key, pi_name)

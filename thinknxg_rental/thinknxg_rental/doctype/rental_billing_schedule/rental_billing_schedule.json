@@ -7,6 +7,9 @@
   "naming_series",
   "company",
   "rental_contract",
+  "hire_order",
+  "hire_order_amendment",
+  "revision_no",
   "customer",
   "customer_name",
   "cb_93",
@@ -48,6 +51,29 @@
    "reqd": 1,
    "in_list_view": 1,
    "in_standard_filter": 1
+  },
+  {
+   "fieldname": "hire_order",
+   "fieldtype": "Link",
+   "label": "Hire Order",
+   "options": "Hire Order",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "hire_order_amendment",
+   "fieldtype": "Link",
+   "label": "Hire Order Amendment",
+   "options": "Hire Order Amendment",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "revision_no",
+   "fieldtype": "Int",
+   "label": "Revision No.",
+   "read_only": 1,
+   "no_copy": 1
   },
   {
    "fieldname": "customer",

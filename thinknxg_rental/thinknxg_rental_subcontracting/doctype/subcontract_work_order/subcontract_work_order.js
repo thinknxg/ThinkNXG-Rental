@@ -36,7 +36,7 @@ frappe.ui.form.on("Subcontract Work Order", {
 			make("Subcontractor Invoice Submission", "Supplier Invoice");
 			if (!frm.doc.purchase_order) act("Purchase Order", "make_purchase_order", "Create");
 			if (frm.doc.advance_amount) frm.add_custom_button(__("Advance Payment"), () => frappe.prompt(
-				[{ fieldname: "amount", label: __("Amount"), fieldtype: "Currency", reqd: 1, default: frm.doc.advance_amount }, { fieldname: "mode_of_payment", label: __("Mode of Payment"), fieldtype: "Link", options: "Mode of Payment" }],
+				[{ fieldname: "amount", label: __("Amount"), fieldtype: "Currency", reqd: 1, default: frm.doc.advance_amount }, { fieldname: "mode_of_payment", label: __("Mode of Payment"), fieldtype: "Link", options: "Mode of Payment" }, { fieldname: "reference_no", label: __("Bank Reference No"), fieldtype: "Data", description: __("Required when the payment is made from a bank account") }, { fieldname: "reference_date", label: __("Reference Date"), fieldtype: "Date" }],
 				(v) => frappe.call({ method: M + "make_advance_payment", args: { name: frm.doc.name, ...v }, callback: (r) => frappe.set_route("Form", "Payment Entry", r.message) }),
 				__("Advance Payment")), __("Create"));
 		}

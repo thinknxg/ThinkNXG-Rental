@@ -219,11 +219,12 @@ class TestAdminPortal(IntegrationTestCase):
 		# partial return with damage
 		oh = form("off-hire-note", rental_contract=rc_name)
 		oh["doc"]["items"] = fill(oh)
-		oh["doc"]["items"] = [dict(r, returned_qty=20) for r in oh["doc"]["items"] if r["item_code"] == self.tube]
+		oh["doc"]["items"] = [dict(r, returned_qty=18, lost_qty=2, inspection_completed=1)
+			for r in oh["doc"]["items"] if r["item_code"] == self.tube]
 		oh_name = save("off-hire-note", oh["doc"], submit=True)
 		groups, totals = admin.get_site_groups(rc_name)
 		tube_row = next(r for g in groups for r in g.rows if r.item_code == self.tube and g.contract == rc_name)
-		self.assertEqual((flt(tube_row.delivered_qty), flt(tube_row.returned_qty), flt(tube_row.qty)), (60, 20, 40))
+		self.assertEqual((flt(tube_row.delivered_qty), flt(tube_row.returned_qty), flt(tube_row.qty)), (60, 18, 40))
 
 		# over-returning is refused by the DocType
 		oh2 = form("off-hire-note", rental_contract=rc_name)
@@ -231,15 +232,8 @@ class TestAdminPortal(IntegrationTestCase):
 		self.assertRaises(frappe.ValidationError, save, "off-hire-note", oh2["doc"], True)
 
 		oh = form("off-hire-note", oh_name)
-		if "Create Return Inspection" in labels(oh):
-			key, ri = create(oh, "Create Return Inspection")
-			for r in ri["doc"]["items"]:
-				r.update(good_qty=15, repairable_qty=3, damaged_qty=2, damage_notes="bent")
-			ri_name = save("return-inspection", ri["doc"], submit=True)
-			ri = form("return-inspection", ri_name)
-			key, ds = create(ri, "Create Damage Settlement")
-		else:
-			key, ds = create(oh, "Create Damage Settlement")
+		self.assertNotIn("Create Return Inspection", labels(oh))
+		key, ds = create(oh, "Create Damage Settlement")
 		if not ds["doc"].get("items"):
 			ds["doc"]["items"] = [{"item_code": self.tube, "classification": "Beyond Repair", "qty": 2, "rate": 500, "liability_percent": 100}]
 		ds_name = save("damage-settlement", ds["doc"], submit=True)
@@ -554,8 +548,9 @@ class TestAdminPortal(IntegrationTestCase):
 		spare = save("jcr", new_jcr(job_qty=1, erection_date="2026-10-09")["doc"])
 		self.assertEqual(form("jcr", spare)["status"], "Draft")
 		j3 = save("jcr", new_jcr(job_qty=1, erection_date="2026-10-10")["doc"], submit=True)
-		with self.assertRaisesRegex(frappe.ValidationError, "only 0 jobs remain"):
-			E.submit_entry("jcr", spare)
+		# work cannot stop while an amendment is pending, so a JCR above the contract is no longer refused (only warned);
+		# the spare draft is dropped so the totals below stay those of the real JCRs
+		frappe.delete_doc("Job Completion Report", spare, force=1)
 		self.assertNotIn(label, labels(form("hire-order-contract", hoc.name)))
 
 		expect = {j1: (line_a, "2026-10-01"), j2: (line_b, "2026-10-05"), j3: (line_a, "2026-10-10")}
@@ -569,7 +564,7 @@ class TestAdminPortal(IntegrationTestCase):
 		rows = next(r for r in form("hire-order-contract", hoc.name)["related"] if r["label"] == "Job Completion Reports")["rows"]
 		listed = {(r["jcr"], r["line"], r["location"], r["status"]) for r in rows}
 		self.assertTrue({(j1, "#1", "Site A"), (j2, "#2", "Site B"), (j3, "#1", "Site A")} <= {x[:3] for x in listed})
-		self.assertIn((spare, "#1", "Site A", "Draft"), listed)
+		self.assertNotIn(spare, {x[0] for x in listed})  # the spare draft was dropped above
 
 		# creating JCRs makes billing periods once and no invoice
 		sched = frappe.get_all("JCR Billing Schedule", filters={"jcr": ["in", [j1, j2, j3]]}, fields=["jcr", "jcr_line", "billing_type", "period_from", "sales_invoice"])

@@ -1,4 +1,4 @@
-"""Contract closure needs every return inspected and every lost and damaged item settled
+"""Contract closure needs every lost and damaged item settled
 (services/closure.py), and lost units settled on a Damage Settlement stop being billed at the off-hire.
 
     bench --site <site> run-tests --module thinknxg_rental.tests.test_contract_closure
@@ -8,7 +8,7 @@ from frappe.utils import add_days, flt, getdate, nowdate
 
 from thinknxg_rental.services import closure, ledger
 from thinknxg_rental.tests import test_excess_material as tem
-from thinknxg_rental.thinknxg_rental.doctype.hire_off_hire_note.hire_off_hire_note import make_damage_settlement, make_inspection
+from thinknxg_rental.thinknxg_rental.doctype.hire_off_hire_note.hire_off_hire_note import make_damage_settlement
 from thinknxg_rental.thinknxg_rental.doctype.rental_damage_settlement.rental_damage_settlement import make_sales_invoice
 
 
@@ -19,7 +19,7 @@ class TestContractClosure(tem.TestExcessMaterial):
 	del _name
 
 	# ------------------------------------------------------------------ fixtures
-	def returned(self, returned, lost=0, inspect=False, delivered=10):
+	def returned(self, returned, lost=0, inspect=False, delivered=10, repairable=0, damaged=0):
 		"""Contract with one item: delivered 20 days ago, off-hired 10 days ago."""
 		item = self.item()
 		if inspect:
@@ -30,15 +30,9 @@ class TestContractClosure(tem.TestExcessMaterial):
 			frappe.clear_document_cache("Rental Item Profile", item)
 		rc = self.contract([(item, delivered)])
 		self.deliver(rc, [(item, delivered)], days_ago=20)
-		note = self.off_hire(rc, [(item, {"returned_qty": returned, "lost_qty": lost, "requires_inspection": 1 if inspect else 0})], days_ago=10)
+		note = self.off_hire(rc, [(item, {"returned_qty": returned, "lost_qty": lost, "repairable_qty": repairable,
+			"beyond_repair_qty": damaged, "inspection_completed": 1})], days_ago=10)
 		return frappe._dict(item=item, rc=rc, note=frappe.get_doc("Hire Off-Hire Note", note.name))
-
-	def inspect(self, s, good, repairable=0, damaged=0):
-		doc = make_inspection(s.note.name)
-		doc.items[0].update({"good_qty": good, "repairable_qty": repairable, "damaged_qty": damaged})
-		doc.insert()
-		doc.submit()
-		return doc
 
 	def settle(self, s, submit=True, invoice=True, liability=100, rows=None):
 		if rows is None:
@@ -73,18 +67,28 @@ class TestContractClosure(tem.TestExcessMaterial):
 		self.assertNotEqual(frappe.db.get_value("Rental Contract", rc, "status"), "Completed")
 
 	# ------------------------------------------------------------------ inspection
-	def test_inspection_pending_blocks_closure(self):
-		s = self.returned(10, inspect=True)
-		self.blocked(s.rc, "Inspection pending", s.note.name)
-		self.inspect(s, good=10)
-		self.assertEqual(closure.pending(s.rc), [])
-		self.assertEqual(self.close(s.rc), "Completed")
+	def test_an_uninspected_return_cannot_be_submitted(self):
+		"""Returns are inspected on the note itself: it will not submit until the row is ticked Inspected."""
+		item = self.item()
+		old = frappe.db.get_single_value("Rental Settings", "inspection_required")
+		frappe.db.set_single_value("Rental Settings", "inspection_required", 1)
+		self.addCleanup(frappe.db.set_single_value, "Rental Settings", "inspection_required", old)
+		frappe.db.set_value("Rental Item Profile", item, "inspection_required", 1)
+		frappe.clear_document_cache("Rental Item Profile", item)
+		rc = self.contract([(item, 10)])
+		self.deliver(rc, [(item, 10)], days_ago=20)
+		with self.assertRaises(frappe.ValidationError):
+			self.off_hire(rc, [(item, {"returned_qty": 10, "inspection_completed": 0})], days_ago=10)
+		note = self.off_hire(rc, [(item, {"returned_qty": 10})], days_ago=10)
+		self.assertEqual(closure.pending(rc), [])
+		self.assertEqual(self.close(rc), "Completed")
+		self.assertEqual(frappe.db.get_value("Hire Off-Hire Note", note.name, "status"), "Completed")
 
 	def test_api_closure_is_refused_too(self):
 		"""The REST / desk route (run_doc_method) goes through the same server check, whatever the UI shows."""
 		from frappe.handler import run_doc_method
 
-		s = self.returned(10, inspect=True)
+		s = self.returned(7, lost=3)
 		frappe.local.request = frappe._dict(method="POST")
 		try:
 			with self.assertRaises(frappe.ValidationError):
@@ -115,8 +119,7 @@ class TestContractClosure(tem.TestExcessMaterial):
 		self.assertEqual(self.close(s.rc), "Completed")
 
 	def test_damaged_from_inspection_must_be_settled(self):
-		s = self.returned(10, inspect=True)
-		self.inspect(s, good=6, repairable=3, damaged=1)
+		s = self.returned(10, inspect=True, repairable=3, damaged=1)
 		self.blocked(s.rc, "4 " + s.item + " damaged")
 		self.settle(s)
 		self.assertEqual(self.close(s.rc), "Completed")
@@ -152,9 +155,10 @@ class TestContractClosure(tem.TestExcessMaterial):
 		self.settle(s, rows=[("Lost", 3)])
 		with self.assertRaises(frappe.ValidationError):  # already settled
 			self.settle(s, rows=[("Lost", 1)])
-		p = self.returned(5, inspect=True)
-		with self.assertRaises(frappe.ValidationError):  # inspection first
-			self.settle(p, rows=[("Repairable", 1)])
+		p = self.returned(5, inspect=True, repairable=2)
+		with self.assertRaises(frappe.ValidationError):  # only 5 came back
+			self.settle(p, rows=[("Repairable", 6)])
+		self.assertEqual([(r.classification, r.qty) for r in make_damage_settlement(p.note.name).items], [("Repairable", 2)])
 
 	# ------------------------------------------------------------------ rental stops for settled loss
 	def test_loss_settled_while_at_site_stops_rental_at_the_off_hire(self):

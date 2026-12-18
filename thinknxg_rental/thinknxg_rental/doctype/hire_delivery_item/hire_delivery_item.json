@@ -8,6 +8,7 @@
   "item_name",
   "uom",
   "qty",
+  "customer_reference",
   "additional_item",
   "job_type",
   "cb_51",
@@ -65,6 +66,11 @@
    "reqd": 1,
    "in_list_view": 1,
    "columns": 1
+  },
+  {
+   "fieldname": "customer_reference",
+   "fieldtype": "Data",
+   "label": "Line LPO / Reference"
   },
   {
    "fieldname": "additional_item",

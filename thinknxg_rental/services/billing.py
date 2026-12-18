@@ -9,6 +9,7 @@ from frappe import _
 from frappe.utils import add_days, add_months, cint, date_diff, flt, formatdate, get_last_day, getdate, nowdate
 
 from thinknxg_rental.services import ledger
+from thinknxg_rental.services import contract_discount as contract_discount_service
 from thinknxg_rental.services.utils import BASIS_FACTOR, BASIS_UOM, as_system, billable_units, get_settings, require_setting
 
 
@@ -49,6 +50,7 @@ def compute_lines(contract, from_date, to_date):
 					"qty": qty,
 					"rate_basis": basis,
 					"rate": flt(row.rate),
+					"customer_reference": row.get("customer_reference"),
 					"billable_units": units,
 					"amount": flt(units * flt(row.rate), 3),
 				}
@@ -90,7 +92,16 @@ def generate_billing(rental_contract: str, upto_date: str | None = None, only_co
 	created, guard = [], 0
 	while from_date <= limit and guard < 120:
 		guard += 1
+		# an approved Hire Order amendment due by this period's first day governs it; one that changes rates, discount, VAT or the
+		# cycle later on is applied at its own period start, so the period is cut there and never part-priced
+		from thinknxg_rental.services import ho_revisions
+
+		ho_revisions.apply_due(contract.name, from_date)
+		contract.reload()
 		period_end = getdate(get_period_end(contract, from_date))
+		change = ho_revisions.next_billing_change(contract.name)
+		if change and from_date < getdate(change) <= period_end:
+			period_end = add_days(getdate(change), -1)
 		if period_end > limit:
 			if cint(only_complete) and not off_hired:
 				break
@@ -105,6 +116,9 @@ def generate_billing(rental_contract: str, upto_date: str | None = None, only_co
 					"posting_date": nowdate(),
 					"from_date": from_date,
 					"to_date": period_end,
+					"hire_order": contract.get("hire_order"),
+					"hire_order_amendment": contract.get("current_amendment"),
+					"revision_no": contract.get("current_revision_no") or 0,
 				}
 			)
 			for line in lines:
@@ -161,6 +175,8 @@ def make_sales_invoice(schedule: str):
 			"posting_date": nowdate(),
 			"project": contract.project,
 			"cost_center": contract.cost_center,
+			"po_no": contract.get("customer_reference"),
+			"po_date": contract.get("customer_reference_date"),
 			"payment_terms_template": contract.payment_terms_template,
 			"nxg_rental_contract": contract.name,
 			"nxg_rental_billing_schedule": doc.name,
@@ -190,17 +206,27 @@ def make_sales_invoice(schedule: str):
 				"nxg_hire_to": line.to_date,
 				"nxg_hire_days": line.days,
 				"nxg_hire_qty": line.qty,
+				"nxg_customer_reference": line.get("customer_reference"),
 			},
 		)
+	# the LPO of the invoice: the one LPO all rows carry, otherwise every distinct line LPO
+	refs = list(dict.fromkeys(line.get("customer_reference") for line in doc.items if line.get("customer_reference")))
+	if refs and not (len(refs) == 1 and all(line.get("customer_reference") == refs[0] for line in doc.items)):
+		si.po_no = ", ".join(refs)[:140]
+	elif refs:
+		si.po_no = refs[0]
 	# rental already charged on a tax invoice made from a pro forma invoice is credited, so it is not charged twice
 	from thinknxg_rental.thinknxg_rental.doctype.rental_pro_forma_invoice.rental_pro_forma_invoice import prepaid_rental
 
-	credit = min(prepaid_rental(contract.name), sum(flt(line.billable_units) * flt(line.rate) for line in doc.items))
+	gross = sum(flt(line.billable_units) * flt(line.rate) for line in doc.items)
+	credit = min(prepaid_rental(contract.name), gross)
+	# the Hire Order's discount: this invoice's share, in the same invoice discount as any prepaid credit
+	contract_discount = contract_discount_service.apply(si, contract, gross, credit)
 	if credit > 0:
-		si.apply_discount_on = "Net Total"
-		si.discount_amount = credit
 		si.nxg_prepaid_credit = credit
 		si.remarks += " " + _("Less rental invoiced in advance on the pro forma tax invoice.")
+	if contract_discount > 0:
+		si.remarks += " " + _("Less the discount of Hire Order {0}.").format(contract.hire_order)
 	append_taxes(si, "Sales Taxes and Charges Template", contract.taxes_and_charges)
 	si.flags.ignore_permissions = True
 	with as_system():

@@ -11,10 +11,12 @@
   "customer_name",
   "rental_site",
   "project",
+  "customer_reference",
+  "hire_order",
+  "hire_order_contract",
   "cb_71",
   "status",
   "off_hire_type",
-  "inspection_status",
   "reason",
   "portal_request",
   "sb_72",
@@ -65,7 +67,8 @@
    "options": "Rental Contract",
    "reqd": 1,
    "in_list_view": 1,
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "description": "Searchable by Customer Reference / LPO, Customer, Rental Site, Project, Hire Order or Rental Contract"
   },
   {
    "fieldname": "customer",
@@ -90,7 +93,8 @@
    "label": "Rental Site",
    "options": "Rental Site",
    "fetch_from": "rental_contract.rental_site",
-   "read_only": 1
+   "read_only": 1,
+   "in_standard_filter": 1
   },
   {
    "fieldname": "project",
@@ -98,7 +102,36 @@
    "label": "Project",
    "options": "Project",
    "fetch_from": "rental_contract.project",
-   "read_only": 1
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "customer_reference",
+   "fieldtype": "Data",
+   "label": "Customer Reference / LPO",
+   "read_only": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "fetch_from": "rental_contract.customer_reference",
+   "description": "The customer's own LPO / reference, from the Hire Order or Hire Order Contract"
+  },
+  {
+   "fieldname": "hire_order",
+   "fieldtype": "Link",
+   "label": "Hire Order",
+   "options": "Hire Order",
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "description": "Search by Customer Reference / LPO, Customer, Rental Site, Project, Hire Order or Rental Contract"
+  },
+  {
+   "fieldname": "hire_order_contract",
+   "fieldtype": "Link",
+   "label": "Hire Order Contract",
+   "options": "Hire Order Contract",
+   "read_only": 1,
+   "fetch_from": "rental_contract.hire_order_contract",
+   "search_index": 1
   },
   {
    "fieldname": "cb_71",
@@ -108,7 +141,7 @@
    "fieldname": "status",
    "fieldtype": "Select",
    "label": "Status",
-   "options": "Draft\nInspection Pending\nCompleted\nCancelled",
+   "options": "Draft\nCompleted\nCancelled",
    "read_only": 1,
    "no_copy": 1,
    "in_list_view": 1,
@@ -123,15 +156,6 @@
    "read_only": 1,
    "no_copy": 1,
    "in_list_view": 1
-  },
-  {
-   "fieldname": "inspection_status",
-   "fieldtype": "Select",
-   "label": "Inspection Status",
-   "options": "Not Required\nPending\nCompleted",
-   "read_only": 1,
-   "no_copy": 1,
-   "default": "Not Required"
   },
   {
    "fieldname": "reason",
@@ -296,10 +320,6 @@
  ],
  "links": [
   {
-   "link_doctype": "Rental Return Inspection",
-   "link_fieldname": "hire_off_hire_note"
-  },
-  {
    "link_doctype": "Rental Damage Settlement",
    "link_fieldname": "hire_off_hire_note"
   }
@@ -362,6 +382,6 @@
  "naming_rule": "By \"Naming Series\" field",
  "title_field": "customer_name",
  "show_title_field_in_link": 1,
- "search_fields": "customer_name,rental_contract,off_hire_date",
+ "search_fields": "customer_name,customer_reference,rental_site,project,rental_contract",
  "track_changes": 1
 }

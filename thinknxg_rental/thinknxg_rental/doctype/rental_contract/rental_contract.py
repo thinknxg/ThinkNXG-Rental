@@ -30,14 +30,24 @@ class RentalContract(Document):
 			frappe.throw(_("Rental Source Type must be Hire Order or Hire Order Contract"))
 		if not self.source_document:
 			frappe.throw(_("Select the {0} this contract is raised from").format(self.source_type))
-		src = frappe.db.get_value(self.source_type, self.source_document, ["docstatus", "customer", "company"], as_dict=True)
+		src = frappe.db.get_value(self.source_type, self.source_document,
+			["docstatus", "customer", "company", "customer_reference", "customer_reference_date"], as_dict=True)
 		if not src or src.docstatus != 1:
 			frappe.throw(_("{0} {1} is not submitted").format(self.source_type, self.source_document))
 		if src.customer != self.customer:
 			frappe.throw(_("{0} {1} belongs to customer {2}").format(self.source_type, self.source_document, src.customer))
 		self.contract_type = SOURCE_TYPES[self.source_type]
+		# the customer's LPO travels with the contract, to its off-hire notes and invoices
+		self.customer_reference, self.customer_reference_date = src.customer_reference, src.customer_reference_date
 		if self.source_type == "Hire Order":
 			self.hire_order = self.source_document
+			# the discount agreed on the Hire Order, for the rental invoices (services/contract_discount.py)
+			ho = frappe.db.get_value("Hire Order", self.source_document,
+				["apply_discount_on", "disc_percentage", "disc_amount", "net_total_before_disc"], as_dict=True)
+			self.contract_discount_on = ho.apply_discount_on or "Net Total"
+			self.contract_discount_percentage = flt(ho.disc_percentage)
+			self.contract_discount_amount = 0 if flt(ho.disc_percentage) else flt(ho.disc_amount)
+			self.contract_estimated_net_total = flt(ho.net_total_before_disc)
 		else:
 			self.hire_order_contract = self.source_document
 		if frappe.db.exists(
@@ -64,8 +74,13 @@ class RentalContract(Document):
 		check_duplicate_items(self)
 		total = 0
 		for d in self.items:
-			if flt(d.qty) <= 0:
+			if cint(d.get("line_closed")):
+				# closed by a Hire Order amendment: nothing more is delivered, what was delivered stays on record
+				d.qty = flt(d.dispatched_qty)
+			elif flt(d.qty) <= 0:
 				frappe.throw(_("Row #{0}: Contracted Qty must be greater than zero").format(d.idx))
+			# the contract quantity caps what is ever delivered, so it never falls below what was delivered. A Hire Order amendment
+			# that lowers the order keeps this cap: it stores the amended quantity plus the material already returned
 			if flt(d.qty) < flt(d.dispatched_qty):
 				frappe.throw(
 					_("Row #{0}: Contracted Qty cannot be less than the {1} already dispatched").format(d.idx, d.dispatched_qty)

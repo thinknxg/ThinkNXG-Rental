@@ -185,6 +185,11 @@ def get_custom_fields():
 				insert_after="nxg_cross_hire_order", depends_on="nxg_cross_hire_order"),
 			dict(fieldname="nxg_cross_hire_billing_to", label="Hire Billing To", fieldtype="Date", no_copy=1,
 				insert_after="nxg_cross_hire_billing_from", depends_on="nxg_cross_hire_order"),
+			# transport charges of a Hire Delivery Order (services/transport.py)
+			dict(fieldname="nxg_hire_delivery_order", label="Hire Delivery Order", fieldtype="Link", options="Hire Delivery Order",
+				read_only=1, no_copy=1, insert_after="nxg_cross_hire_billing_to", in_standard_filter=1, depends_on="nxg_hire_delivery_order"),
+			dict(fieldname="nxg_rental_contract", label="Rental Contract", fieldtype="Link", options="Rental Contract",
+				read_only=1, no_copy=1, insert_after="nxg_hire_delivery_order", in_standard_filter=1, depends_on="nxg_rental_contract"),
 		],
 		"Purchase Invoice Item": [
 			dict(fieldname="nxg_cross_hire_item", label="Cross Hire Equipment", fieldtype="Link", options="Item",
@@ -207,6 +212,9 @@ def get_custom_fields():
 			# rental invoices of the contract (rental_pro_forma_invoice.py)
 			dict(fieldname="nxg_pro_forma_invoice", label="Pro Forma Invoice", fieldtype="Link", options="Rental Pro Forma Invoice",
 				read_only=1, no_copy=1, insert_after="nxg_jcr_billing_schedule", depends_on="nxg_pro_forma_invoice"),
+			dict(fieldname="nxg_contract_discount", label="Hire Order Discount (This Invoice)", fieldtype="Currency", options="currency",
+				read_only=1, no_copy=1, insert_after="nxg_pro_forma_invoice", depends_on="nxg_contract_discount",
+				description="This invoice's share of the discount agreed on the Hire Order (services/contract_discount.py)."),
 			dict(fieldname="nxg_prepaid_credit", label="Rental Invoiced in Advance (Credited)", fieldtype="Currency", options="currency",
 				read_only=1, no_copy=1, insert_after="nxg_pro_forma_invoice", depends_on="nxg_prepaid_credit",
 				description="Rental already charged on the tax invoice made from the pro forma invoice; given as a discount here."),
@@ -225,12 +233,15 @@ def get_custom_fields():
 				options="Rental Contract Payment", read_only=1, no_copy=1, insert_after="title", depends_on="nxg_rental_contract_payment"),
 		],
 		"Sales Invoice Item": [
+			dict(fieldname="nxg_contract_discount", label="Contract Discount Share", fieldtype="Currency", read_only=1, no_copy=1, hidden=1,
+				insert_after="discount_amount", description="Discount of the Hire Order Contract booked on this invoice, kept on its last row (services/contract_discount.py)."),
 			dict(fieldname="nxg_hire_item", label="Hire Equipment", fieldtype="Link", options="Item", read_only=1,
 				insert_after="description"),
 			dict(fieldname="nxg_hire_qty", label="Qty on Hire", fieldtype="Float", read_only=1, insert_after="nxg_hire_item"),
 			dict(fieldname="nxg_hire_from", label="Hire From", fieldtype="Date", read_only=1, insert_after="nxg_hire_qty"),
 			dict(fieldname="nxg_hire_to", label="Hire To", fieldtype="Date", read_only=1, insert_after="nxg_hire_from"),
 			dict(fieldname="nxg_hire_days", label="Hire Days", fieldtype="Int", read_only=1, insert_after="nxg_hire_to"),
+			dict(fieldname="nxg_customer_reference", label="Line LPO / Reference", fieldtype="Data", read_only=1, no_copy=1, insert_after="nxg_hire_days"),
 			# Job (JCR) billing rows: title / contract / excess blocks, one per JCR line and billing period.
 			dict(fieldname="nxg_jcr", label="Job Completion Report", fieldtype="Link", options="Job Completion Report", hidden=1,
 				read_only=1, no_copy=1, print_hide=1, insert_after="nxg_hire_days"),
@@ -428,6 +439,9 @@ def after_migrate():
 	# Project link is hidden on the Lead and the Quotation (not removed): it is filled from the Project Title / Rental Site
 	for doctype in ("Lead", "Quotation"):
 		make_property_setter(doctype, "project", "hidden", "1", "Check", validate_fields_for_doctype=False)
+	# the additional discount comes off the Net Total unless the user chooses Grand Total (ERPNext's own default is Grand Total);
+	# a choice made on a Quotation travels to its Hire Order (hoc_vat.set_from_quotation)
+	make_property_setter("Quotation", "apply_discount_on", "default", "Net Total", "Text", validate_fields_for_doctype=False)
 	ensure_site_profile()
 	ensure_quotation_lead()
 	ensure_lead_extras()

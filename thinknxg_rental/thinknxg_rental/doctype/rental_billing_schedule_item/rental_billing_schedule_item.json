@@ -13,6 +13,7 @@
   "cb_92",
   "rate_basis",
   "rate",
+  "customer_reference",
   "billable_units",
   "amount"
  ],
@@ -85,6 +86,12 @@
    "read_only": 1,
    "in_list_view": 1,
    "columns": 1
+  },
+  {
+   "fieldname": "customer_reference",
+   "fieldtype": "Data",
+   "label": "LPO / Reference",
+   "no_copy": 0
   },
   {
    "fieldname": "billable_units",

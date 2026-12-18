@@ -34,6 +34,16 @@ frappe.ui.form.on("Hire Delivery Order", {
 			},
 		});
 	},
+	// the transport invoice is dated like the delivery until a date is entered; an entered date is never overwritten
+	transport_charges(frm) {
+		if (flt(frm.doc.transport_charges) > 0 && !frm.doc.transport_posting_date) frm.set_value("transport_posting_date", frm.doc.posting_date);
+	},
+	rental_contract(frm) {
+		// a draft takes the LPO of the contract it is made for; a submitted delivery is never touched
+		if (frm.doc.docstatus !== 0 || !frm.doc.rental_contract) return;
+		frappe.db.get_value("Rental Contract", frm.doc.rental_contract, "customer_reference").then((r) =>
+			frm.set_value("customer_reference", (r.message && r.message.customer_reference) || ""));
+	},
 	rental_material_reservation(frm) {
 		if (frm.doc.rental_contract && frm.doc.docstatus === 0) frm.trigger("get_items");
 	},

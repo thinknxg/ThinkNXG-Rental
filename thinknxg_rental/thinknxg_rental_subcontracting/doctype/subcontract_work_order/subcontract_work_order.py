@@ -391,7 +391,7 @@ def make_purchase_order(name):
 
 
 @frappe.whitelist()
-def make_advance_payment(name, amount, mode_of_payment=None):
+def make_advance_payment(name, amount, mode_of_payment=None, reference_no=None, reference_date=None):
 	"""Draft advance Payment Entry for Accounts to review and submit; limited to the advance agreed on the work order."""
 	sc.require_role(*sc.ACCOUNTS, sc.MANAGER)
 	from erpnext.accounts.party import get_party_account
@@ -404,7 +404,7 @@ def make_advance_payment(name, amount, mode_of_payment=None):
 	pe = frappe.new_doc("Payment Entry")
 	pe.update({"payment_type": "Pay", "party_type": "Supplier", "party": doc.supplier, "company": doc.company, "posting_date": nowdate(),
 		"mode_of_payment": mode_of_payment, "paid_amount": flt(amount), "received_amount": flt(amount), "subcontract_work_order": doc.name,
-		"project": doc.project, "cost_center": doc.cost_center,
+		"project": doc.project, "cost_center": doc.cost_center, "reference_no": reference_no, "reference_date": reference_date or (nowdate() if reference_no else None),
 		"paid_to": get_party_account("Supplier", doc.supplier, doc.company)})
 	paid_from = None
 	if mode_of_payment:

@@ -215,8 +215,13 @@ class TestAdditionalDeliveryItems(tmw.TestMultiWarehouse):
 			# the item is still at site: the contract cannot close
 			with self.assertRaises(frappe.ValidationError):
 				self.contract_doc(rc).close_contract()
-			self.off_hire(rc, [{"item_code": a, "ownership": "Own", "returned_qty": 10}, {"item_code": extra, "ownership": "Own", "returned_qty": 5}], days_ago=2)
-			# the returned additional item waits for its inspection
+			# the returned additional item must be inspected on the note before it submits
+			with self.assertRaises(frappe.ValidationError):
+				self.off_hire(rc, [{"item_code": a, "ownership": "Own", "returned_qty": 10},
+					{"item_code": extra, "ownership": "Own", "returned_qty": 5, "inspection_completed": 0}], days_ago=2)
+			# two of the five came back damaged: closing waits for their damage settlement
+			self.off_hire(rc, [{"item_code": a, "ownership": "Own", "returned_qty": 10},
+				{"item_code": extra, "ownership": "Own", "returned_qty": 5, "beyond_repair_qty": 2}], days_ago=2)
 			self.assertTrue(closure.pending(rc))
 			with self.assertRaises(frappe.ValidationError):
 				self.contract_doc(rc).close_contract()

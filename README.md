@@ -180,7 +180,7 @@ contract end, as chosen on the Hire Order Contract.
 
 ### Changes in 2.4.3 - blank reservation, delivery and off-hire forms
 
-- Rental Material Reservation, Hire Delivery Order, Hire Off-Hire Note, Cross Hire Order and Rental
+- Rental Material Reservation, Hire Delivery Order, Hire Off-Hire Note, Cross Hire Order and the former Rental
   Return Inspection could open with their section headings but no fields. Their setup called a helper
   (`thinknxg_rental.rental_warehouses`) defined only in a separately loaded desk script
   (`rental_flow.js`); when that file was missing, late or an old cached copy, setup failed with
@@ -280,9 +280,8 @@ scripts, reports or print formats of your own that mention the old DocType or fi
 | 2 | **Rental Contract** | The rental agreement: rates, billing cycle, grace days, minimum hire, deposit. Items, quantities and rates can be revised after submit. |
 | 3 | **Rental Material Reservation** | Soft reservation against yard stock. No stock posting; it reduces what other contracts may reserve or dispatch. Shortfall -> **Cross Hire Order**. |
 | 4 | **Hire Delivery Order** | Stock Entry (Material Transfer) yard -> site warehouse, plus the at-site ledger. Lines are Own or Cross Hire. |
-| 5 | **Hire Off-Hire Note** | Partial or full return. Stock Entry site -> inspection / yard; lost quantity is written off by Material Issue. Sets the last billable date. |
-| 6 | **Rental Return Inspection** | Good -> yard, Repairable -> repair, Beyond Repair -> scrap. |
-| 7 | **Rental Damage Settlement** | Repair / replacement / loss charges, liability %, salvage, transport -> Sales Invoice. |
+| 5 | **Hire Off-Hire Note** | Partial or full return. Returns are inspected on the note: Stock Entry site -> yard / repair / scrap; lost quantity is written off by Material Issue. Sets the last billable date. |
+| 6 | **Rental Damage Settlement** | Repair / replacement / loss charges, liability %, salvage, transport -> Sales Invoice. |
 | - | **Rental Billing Schedule** | One per contract per billing period -> Sales Invoice. Created by the daily scheduler or **Generate Billing** on the contract. |
 
 ### Billing rules
@@ -418,7 +417,7 @@ user's own permissions. Full details: [docs/COMMAND_CENTER.md](docs/COMMAND_CENT
 | Main | Dashboard (12 live KPIs, itemised work queue, charts, today's deliveries and returns, recent documents; Today / Week / Month / Quarter / Year / Custom), Notifications, My Tasks |
 | Sales & enquiries | Leads, Quotations, Customers (360 view), Rental Sites, Customer Requests (inbox with Take, Handle, Assign, Reject, Create Hire Order / Off-Hire Note, Apply extension) |
 | Rental operations | Hire Orders, Hire Order Contracts, Rental Contracts, JCRs, Delivery Orders, Off-Hire Notes |
-| Inventory & yard | Material Reservations, Rental Yard (tube per item, movement history), Material at Customer Sites, Return Inspections, Damage Settlements, Rental Stock Position, Inventory by Warehouse |
+| Inventory & yard | Material Reservations, Rental Yard (tube per item, movement history), Material at Customer Sites, Damage Settlements, Rental Stock Position, Inventory by Warehouse |
 | Cross hire | Cross Hire Orders, Cross Hire Receipts, Supplier Off-Hire, Supplier Hire Bills, Supplier Position |
 | Billing & finance | Rental Billing (Bill now / Bill all due through the billing engine), Unbilled Rental, Sales Invoices, Outstanding Payments (aged by customer), Damage & Loss Recovery |
 | Reports & analytics | Rental Utilization, the six rental reports with their filters and CSV export, Billing schedules |
@@ -444,8 +443,7 @@ Each document opens in the shared form at `/rental/admin/<list>/<name>` (`/new` 
 | JCRs | Job Completion Report (erection / dismantle dates per job line) | Sales Invoice panel: this JCR alone, or ticked with other open JCRs of the customer on one invoice |
 | Rental Contracts | Rental Contract | New Delivery Order, New Off-Hire Note |
 | Delivery Orders | Hire Delivery Order (**Get items from contract**) | New Off-Hire Note |
-| Off-Hire Notes | Hire Off-Hire Note (**Get items at site**) | Once submitted: Create Return Inspection (when returned items need inspecting), then Create Damage Settlement |
-| Return Inspections | Rental Return Inspection (good / repairable / damaged per item) | Create Damage Settlement |
+| Off-Hire Notes | Hire Off-Hire Note (**Get items at site**) | Inspection is recorded on the note itself; once submitted: Create Damage Settlement |
 | Damage Settlements | Rental Damage Settlement | Create Sales Invoice (saves the draft invoice and opens it) |
 | Material Reservations | Rental Material Reservation | Create Cross Hire Order (shortfall), New Delivery Order |
 | Cross Hire Orders | Cross Hire Order | Receipts and supplier bills stay in the desk |
@@ -530,7 +528,7 @@ browser-side form were not driven in a browser.
 - Serial and batch numbers can be entered on delivery, off-hire, inspection and cross hire off-hire
   lines and are passed to the stock documents. Bulk (non-serialised) items are the primary path; test
   serialised items in UAT before relying on them.
-- Damage assessment is part of Rental Return Inspection; there is no separate assessment document.
+- Damage assessment is recorded on the Hire Off-Hire Note; there is no separate assessment document.
 - Lost cross-hired material is removed from custody when the customer off-hire is submitted. Book the
   supplier's claim for it with an ordinary Purchase Invoice.
 - DocType names such as *Cross Hire Order* are generic. Do not install this app on a site that already

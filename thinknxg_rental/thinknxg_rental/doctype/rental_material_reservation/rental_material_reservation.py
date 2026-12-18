@@ -1,7 +1,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import flt, getdate, nowdate
+from frappe.utils import cint, flt, getdate, nowdate
 
 from thinknxg_rental.services import warehouses as rw
 from thinknxg_rental.services.utils import (
@@ -481,8 +481,12 @@ def get_source_items(source_type: str, source_document: str):
 	contract = get_contract_for_source(source_type, source_document)
 	if contract:
 		# only what is still to be dispatched
-		pending = {d.item_code: flt(d.pending_qty) for d in frappe.get_doc("Rental Contract", contract).items}
+		rows = frappe.get_doc("Rental Contract", contract).items
+		pending = {d.item_code: flt(d.pending_qty) for d in rows}
 		totals = {k: min(v, pending.get(k, v)) for k, v in totals.items()}
+		if source_type == "Hire Order":
+			# a Hire Order amendment can add items or raise quantities: the contract's open rows are what remains to reserve
+			totals = {d.item_code: flt(d.pending_qty) for d in rows if not cint(d.get("line_closed")) and flt(d.pending_qty) > 0 and not d.get("added_by_delivery")}
 	out = []
 	for item_code, qty in totals.items():
 		if qty <= 0:

@@ -31,6 +31,7 @@
   "cb_acc",
   "vat_on_advances",
   "output_vat_account",
+  "default_transport_expense_account",
   "sb_print",
   "not_tax_invoice_statement",
   "payment_instructions",
@@ -101,7 +102,7 @@
    "label": "Numbering"
   },
   {
-   "description": "e.g. PI-OM-.YYYY.-.##### \u2014 numbers of this company's pro forma invoices.",
+   "description": "e.g. PI-OM-.YYYY.-.##### — numbers of this company's pro forma invoices.",
    "fieldname": "proforma_naming_series",
    "fieldtype": "Data",
    "label": "Pro Forma Invoice Series",
@@ -200,6 +201,13 @@
    "options": "Account",
    "depends_on": "vat_on_advances",
    "mandatory_depends_on": "vat_on_advances"
+  },
+  {
+   "fieldname": "default_transport_expense_account",
+   "fieldtype": "Link",
+   "label": "Transport Expense Account",
+   "options": "Account",
+   "description": "Default expense account for the transport charges on Hire Delivery Orders"
   },
   {
    "fieldname": "sb_print",

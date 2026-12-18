@@ -1,13 +1,12 @@
-"""Contract closure: every return inspected, every lost and damaged unit settled.
+"""Contract closure: every lost and damaged unit settled.
 
 A contract (and its project) may only be closed once, for every submitted off-hire note on it:
 
-* the return inspection is done (inspection_status is not Pending);
-* every lost unit (on the off-hire note) and every repairable / beyond-repair unit (on its return
-  inspection) is covered by a submitted Rental Damage Settlement of that note;
+* every lost unit and every repairable / beyond-repair unit (both recorded on the off-hire note, where
+  returns are inspected) is covered by a submitted Rental Damage Settlement of that note;
 * each of those settlements is completed: invoiced, or with nothing to invoice (a zero total, e.g. the
   liability was waived);
-* no settlement or inspection of the contract is left as a draft.
+* no settlement of the contract is left as a draft.
 
 Enforced on the server in Rental Contract.close_contract (desk, Command Center and API all call it) and
 on Project completion. Unlike the material reconciliation (services/excess.py), a Rental Manager's
@@ -23,7 +22,6 @@ from frappe.utils import escape_html, flt
 
 EPS = 1e-6
 SETTLEMENT = "Rental Damage Settlement"
-INSPECTION = "Rental Return Inspection"
 
 
 def _q(value):
@@ -33,18 +31,17 @@ def _q(value):
 
 def required(note):
 	"""{(item_code, kind): qty} that a damage settlement of the off-hire note must cover, where kind is
-	"Lost" (from the note) or "Damaged" (repairable + beyond repair, from its submitted inspection)."""
+	"Lost" or "Damaged" (repairable + beyond repair), both from the note."""
 	need = {}
 	for r in frappe.get_all("Hire Off-Hire Item", filters={"parent": note, "parenttype": "Hire Off-Hire Note", "lost_qty": [">", 0]},
 			fields=["item_code", "lost_qty"]):
 		need[(r.item_code, "Lost")] = need.get((r.item_code, "Lost"), 0) + flt(r.lost_qty)
-	inspection = frappe.db.get_value(INSPECTION, {"hire_off_hire_note": note, "docstatus": 1}, "name")
-	if inspection:
-		for r in frappe.get_all("Rental Return Inspection Item", filters={"parent": inspection, "parenttype": INSPECTION},
-				fields=["item_code", "repairable_qty", "damaged_qty"]):
-			qty = flt(r.repairable_qty) + flt(r.damaged_qty)
-			if qty > EPS:
-				need[(r.item_code, "Damaged")] = need.get((r.item_code, "Damaged"), 0) + qty
+	# repairable / beyond-repair units are recorded on the note's own rows
+	for r in frappe.get_all("Hire Off-Hire Item", filters={"parent": note, "parenttype": "Hire Off-Hire Note"},
+			fields=["item_code", "repairable_qty", "beyond_repair_qty"]):
+		qty = flt(r.repairable_qty) + flt(r.beyond_repair_qty)
+		if qty > EPS:
+			need[(r.item_code, "Damaged")] = need.get((r.item_code, "Damaged"), 0) + qty
 	return need
 
 
@@ -70,13 +67,8 @@ def pending(rental_contract):
 	"""What stops the contract from closing, as readable lines (empty: it may close)."""
 	issues = []
 	notes = frappe.get_all("Hire Off-Hire Note", filters={"rental_contract": rental_contract, "docstatus": 1},
-		fields=["name", "inspection_status"], order_by="return_date, creation")
+		fields=["name"], order_by="return_date, creation")
 	for note in notes:
-		if note.inspection_status == "Pending":
-			draft = frappe.db.get_value(INSPECTION, {"hire_off_hire_note": note.name, "docstatus": 0}, "name")
-			issues.append(_("Inspection pending on Off-Hire Note {0}: {1}").format(
-				note.name, _("submit Return Inspection {0}").format(draft) if draft else _("create and submit its Return Inspection")))
-			continue
 		need = required(note.name)
 		if not need:
 			continue
@@ -99,7 +91,7 @@ def check_can_close(rental_contract):
 	issues = pending(rental_contract)
 	if issues:
 		frappe.throw(
-			_("Contract {0} cannot be closed until its returns are inspected and every lost and damaged item is settled:").format(rental_contract)
+			_("Contract {0} cannot be closed until every lost and damaged item is settled:").format(rental_contract)
 			+ "<ul>" + "".join(f"<li>{escape_html(i)}</li>" for i in issues) + "</ul>",
 			title=_("Inspection and Damage Settlement Pending"),
 		)

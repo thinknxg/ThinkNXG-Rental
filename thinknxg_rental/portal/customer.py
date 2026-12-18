@@ -284,10 +284,6 @@ def upcoming(c, today):
 		out.append(dict(kind="overdue" if late else "expiry", date=k.end_date,
 			title=(_("Rental overdue at {0}") if late else _("Rental ends at {0}")).format(k.rental_site),
 			detail=_("{0} units still on site").format(f"{flt(k.total_at_site_qty):g}"), route=f"orders/{k.name}"))
-	for n in frappe.db.sql("""select name, return_date, rental_site from `tabHire Off-Hire Note`
-			where docstatus = 1 and customer in %(customers)s and inspection_status = 'Pending'""", a, as_dict=True):
-		out.append(dict(kind="inspection", date=n.return_date, title=_("Inspection of returned material"),
-			detail=_("{0} from {1}").format(n.name, n.rental_site), route=f"returns/{n.name}"))
 	for i in frappe.db.sql("""select name, due_date, outstanding_amount, currency from `tabSales Invoice`
 			where docstatus = 1 and customer in %(customers)s and outstanding_amount > 0 and due_date <= %(ahead)s""", a, as_dict=True):
 		late = getdate(i.due_date) < today
@@ -676,7 +672,7 @@ def returns(customer: str | None = None, page: int = 1, page_length: int = 20, s
 	rows = frappe.db.sql(f"select * from ({union}) t order by t.date desc, t.creation desc limit {length} offset {start}", a, as_dict=True)
 	for r in rows:
 		if r.doctype == "Hire Off-Hire Note":
-			r.status = {"Inspection Pending": _("Returned, inspection pending"), "Completed": _("Returned")}.get(r.raw_status, _(r.raw_status))
+			r.status = {"Completed": _("Returned")}.get(r.raw_status, _(r.raw_status))
 			r.kind = _("{0} return").format(_(r.off_hire_type)) if r.off_hire_type else _("Return")
 			r.route = f"returns/{r.name}"
 		else:
@@ -698,14 +694,12 @@ def return_note(name: str, customer: str | None = None):
 		row["returned"] += flt(d.returned_qty)
 		row["lost"] += flt(d.lost_qty)
 		row["excess"] = row.get("excess", 0) + flt(d.get("excess_qty"))
-	inspection = frappe.db.get_value("Rental Return Inspection", {"hire_off_hire_note": doc.name, "docstatus": 1},
-		["name", "inspection_date", "total_good_qty", "total_repairable_qty", "total_damaged_qty"], as_dict=True)
 	return {
 		"name": doc.name, "status": doc.status, "off_hire_type": doc.off_hire_type, "off_hire_date": doc.off_hire_date,
 		"return_date": doc.return_date, "last_billable_date": doc.last_billable_date, "rental_contract": doc.rental_contract,
 		"rental_site": doc.rental_site, "vehicle_no": doc.vehicle_no, "driver_name": doc.driver_name,
 		"total_returned_qty": flt(doc.total_returned_qty), "total_lost_qty": flt(doc.total_lost_qty),
-		"inspection_status": doc.inspection_status, "inspection": inspection, "items": list(items.values()),
+		"items": list(items.values()),
 		"request": doc.portal_request, "excess": _note_excess(doc.name),
 	}
 
@@ -1358,7 +1352,7 @@ def history(customer: str | None = None, page: int = 1, page_length: int = 25, s
 # ============================================================================= notifications and communication
 ROUTES = {"Rental Contract": "orders", "Hire Order": "orders", "Hire Order Contract": "orders", "Hire Delivery Order": "deliveries",
 	"Hire Off-Hire Note": "returns", "Sales Invoice": "invoices", "Quotation": "quotations", "Sales Order": "sales-orders",
-	"Rental Portal Request": "requests", "Payment Entry": "payments", "Rental Return Inspection": None}
+	"Rental Portal Request": "requests", "Payment Entry": "payments"}
 
 
 @frappe.whitelist()
@@ -1378,9 +1372,6 @@ def notifications(page: int = 1, page_length: int = 20, unread: int = 0):
 		base = ROUTES.get(r.document_type)
 		if r.document_type == "Payment Entry":
 			r.route = "payments"
-		elif r.document_type == "Rental Return Inspection":
-			note = frappe.db.get_value("Rental Return Inspection", r.document_name, "hire_off_hire_note")
-			r.route = f"returns/{note}" if note else None
 		else:
 			r.route = f"{base}/{r.document_name}" if base and r.document_name else None
 	out = _paged(rows, total, page, length)

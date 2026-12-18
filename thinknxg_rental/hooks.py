@@ -51,7 +51,6 @@ doc_events = {
 	"Journal Entry": {"before_cancel": "thinknxg_rental.services.deposits.journal_entry_before_cancel"},
 	"Hire Delivery Order": {"on_submit": _N + "delivery_submitted"},
 	"Hire Off-Hire Note": {"on_submit": _N + "off_hire_submitted"},
-	"Rental Return Inspection": {"on_submit": _N + "inspection_submitted"},
 	"Payment Entry": {"on_submit": _N + "payment_submitted", "validate": "thinknxg_rental.events.subcontracting.payment_entry_validate"},
 	"Sales Order": {"on_submit": _N + "sales_order_submitted"},
 	# warn (never block) when a Customer has the same name or Tax ID as another (services/customer_dedupe.py)
@@ -87,6 +86,8 @@ doc_events = {
 	"Purchase Invoice": {
 		"before_validate": "thinknxg_rental.events.subcontracting.purchase_invoice_validate",
 		"on_submit": "thinknxg_rental.events.purchase.pi_update_cross_hire",
+		# transport charges are posted as a Purchase Invoice by the Hire Delivery Order, and cancelled only through it (services/transport.py)
+		"before_cancel": "thinknxg_rental.services.transport.purchase_invoice_before_cancel",
 		"on_cancel": "thinknxg_rental.events.purchase.pi_update_cross_hire",
 	},
 	"Quotation": {
@@ -154,7 +155,6 @@ doctype_js = {
 	"Excess Material Conversion Entry": ["public/js/rental_warehouses.js", "public/js/excess_material.js"],
 	"Excess Material Abandonment": "public/js/excess_material.js",
 	"Cross Hire Order": "public/js/rental_warehouses.js",
-	"Rental Return Inspection": "public/js/rental_warehouses.js",
 }
 
 # Command Center: one single-page application answers every path under /rental/admin
@@ -183,6 +183,7 @@ scheduler_events = {
 	"daily": [
 		"thinknxg_rental.services.billing.run_daily_billing",
 		"thinknxg_rental.services.hoc_revisions.run_daily",
+			"thinknxg_rental.services.ho_revisions.run_daily",
 		"thinknxg_rental.services.jcr_billing.run_daily_jcr_billing",
 		"thinknxg_rental.services.customer_notify.rental_expiry_reminders",
 		"thinknxg_rental.thinknxg_rental.doctype.rental_pro_forma_invoice.rental_pro_forma_invoice.expire",

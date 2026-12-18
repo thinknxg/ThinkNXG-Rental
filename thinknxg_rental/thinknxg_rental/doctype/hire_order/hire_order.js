@@ -22,6 +22,13 @@ thinknxg_rental.fetch_rental_details = function (frm, cdt, cdn, extra) {
 };
 
 frappe.ui.form.on("Hire Order", {
+	// the default rate basis is the basis of every row; each row then re-prices itself at its own basis (see Hire Order Item below)
+	rate_basis(frm) {
+		(frm.doc.items || []).forEach((d) => {
+			if (d.rate_basis !== frm.doc.rate_basis) frappe.model.set_value(d.doctype, d.name, "rate_basis", frm.doc.rate_basis);
+		});
+		frm.refresh_field("items");
+	},
 	setup(frm) {
 		frm.set_query("item_code", "items", () => ({ filters: { is_stock_item: 1, disabled: 0 } }));
 		frm.set_query("rental_site", () => ({ filters: { customer: frm.doc.customer, disabled: 0 } }));
@@ -43,11 +50,32 @@ frappe.ui.form.on("Hire Order", {
 				__("Create")
 			);
 		}
+		if (frm.doc.status === "Contracted") {
+			frm.add_custom_button(__("Amendment"), () => frappe.new_doc("Hire Order Amendment", { hire_order: frm.doc.name }), __("Create"));
+		}
 		frm.page.set_inner_btn_group_as_primary(__("Create"));
+		frm.add_custom_button(__("Revision History"), () => thinknxg_rental.show_revision_history(frm), __("View"));
+		if (frm.doc.current_revision_no) frm.dashboard.add_comment(__("Revision {0} is in force ({1}). The original order is revision 0.", [frm.doc.current_revision_no, frm.doc.current_amendment]), "blue", true);
 	},
 });
 
+thinknxg_rental.show_revision_history = function (frm) {
+	frappe.call({ method: "thinknxg_rental.services.ho_revisions.get_history", args: { hire_order: frm.doc.name } }).then((r) => {
+		const data = r.message || { revisions: [] };
+		const rows = [`<tr><td>0</td><td>${frappe.utils.escape_html(frm.doc.name)}</td><td>${__("Original order")}</td><td>${frm.doc.transaction_date || ""}</td><td></td><td></td></tr>`];
+		(data.revisions || []).forEach((v) => {
+			const ch = (v.changes || []).map((c) => `${c.action} ${frappe.utils.escape_html(c.item_code)}: qty ${c.previous_qty || 0} → ${c.qty}, rate ${c.previous_rate || 0} → ${c.rate}`).join("<br>");
+			rows.push(`<tr><td>${v.revision_no || ""}</td><td><a href="/app/hire-order-amendment/${v.name}">${v.name}</a></td><td>${v.status}</td><td>${v.effective_date}</td><td>${frappe.utils.escape_html(v.approved_by || "")}</td><td>${ch}<br>${frappe.utils.escape_html(v.amendment_reason || "")}</td></tr>`);
+		});
+		frappe.msgprint({ title: __("Revision History"), wide: true, message: `<table class="table table-bordered"><thead><tr><th>${__("Rev")}</th><th>${__("Document")}</th><th>${__("Status")}</th><th>${__("Effective")}</th><th>${__("Approved By")}</th><th>${__("Changes")}</th></tr></thead><tbody>${rows.join("")}</tbody></table>` });
+	});
+};
+
 frappe.ui.form.on("Hire Order Item", {
+	items_add(frm, cdt, cdn) {
+		// a new row starts on the order's Default Rate Basis
+		if (frm.doc.rate_basis) frappe.model.set_value(cdt, cdn, "rate_basis", frm.doc.rate_basis);
+	},
 	item_code(frm, cdt, cdn) {
 		// a new row starts from the profile's damage and loss charges; once saved it keeps its own
 		thinknxg_rental.fetch_rental_details(frm, cdt, cdn, ["security_deposit_rate", "replacement_value", "available_qty",
@@ -118,13 +146,13 @@ frappe.ui.form.on("Hire Order", {
 const NXG_HO_ITEM_COLUMNS = [
     ["item_code", 90], ["item_name", 180], ["description", 300], ["qty", 80], ["uom", 70],
     ["rate_basis", 100], ["rate", 90], ["expected_hire_days", 90],
-    ["rate_basis_amount", 110], ["estimated_amount", 120],
+    ["rate_basis_amount", 110], ["estimated_amount", 120], ["vat_percent", 70], ["vat_amount", 90],
 ].map(([fieldname, width]) => ({ fieldname, width, sticky: 0 }));
 
 frappe.ui.form.on("Hire Order", {
     onload(frm) {
         try {
-            if (localStorage.getItem("nxg_ho_cols_v2") === "1") return;
+            if (localStorage.getItem("nxg_ho_cols_v3") === "1") return;
             const grid = frm.fields_dict.items && frm.fields_dict.items.grid;
             if (!grid) return;
             const us = frappe.get_user_settings("Hire Order") || {};
@@ -133,7 +161,7 @@ frappe.ui.form.on("Hire Order", {
             frappe.model.user_settings.save("Hire Order", "GridView", gv);
             if (grid.setup_user_defined_columns) grid.setup_user_defined_columns();
             if (grid.reset_grid) grid.reset_grid();
-            localStorage.setItem("nxg_ho_cols_v2", "1");
+            localStorage.setItem("nxg_ho_cols_v3", "1");
         } catch (e) {
             console.warn("Hire Order grid layout not updated", e);
         }

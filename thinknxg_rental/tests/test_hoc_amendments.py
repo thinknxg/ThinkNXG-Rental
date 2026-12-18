@@ -225,8 +225,13 @@ class TestHOCAmendments(IntegrationTestCase):
 		self.assertEqual((n.hoc_amendment, n.amendment_line, n.revision_no, n.contract_rate, n.included_days, n.excess_rate, n.nxg_contract_qty, n.original_qty,
 			n.previously_completed_qty, n.total_completed_qty, n.contract_end_date.isoformat()),
 			(amendment.name, amendment.job_lines[0].name, 1, 12, 20, 0.8, 150, 100, 60, 150, "2026-03-01"))
-		with self.assertRaises(frappe.ValidationError):  # nothing left: the revised quantity is used up
-			self.jcr(hoc, a, 1, erection="2026-02-12", submit=False)
+		# nothing left: the revised quantity is used up. Work cannot stop while an amendment is pending, so the JCR is still
+		# allowed, with a warning that it is above the contract quantity (changed deliberately in "JCR: allow quantity above contract")
+		frappe.clear_messages()
+		over = self.jcr(hoc, a, 1, erection="2026-02-12", submit=False)
+		self.assertEqual(over.job_lines[0].total_completed_qty, 151)
+		self.assertTrue(any("Above contract quantity" in str(m) for m in frappe.get_message_log()))
+		frappe.delete_doc("Job Completion Report", over.name, force=1)
 		# the earlier JCR is exactly as it was
 		old.reload()
 		o = old.job_lines[0]
@@ -237,8 +242,10 @@ class TestHOCAmendments(IntegrationTestCase):
 		added = self.jcr(hoc, c_key, 10, erection="2026-02-10")  # staged: 10 of 30
 		again = self.jcr(hoc, c_key, 20, erection="2026-02-20")
 		self.assertEqual([(x.job_lines[0].previously_completed_qty, x.job_lines[0].total_completed_qty, x.job_lines[0].revision_no) for x in (added, again)], [(0, 10, 1), (10, 30, 1)])
-		with self.assertRaises(frappe.ValidationError):
-			self.jcr(hoc, c_key, 1, erection="2026-02-25", submit=False)
+		frappe.clear_messages()
+		over = self.jcr(hoc, c_key, 1, erection="2026-02-25", submit=False)  # above the contract: allowed with a warning
+		self.assertTrue(any("Above contract quantity" in str(m) for m in frappe.get_message_log()))
+		frappe.delete_doc("Job Completion Report", over.name, force=1)
 		# the HOC counters follow the revised quantities
 		fresh = frappe.get_doc("Hire Order Contract", hoc.name)
 		self.assertEqual((fresh.items[0].jcr_qty, fresh.items[0].balance_qty), (150, 0))

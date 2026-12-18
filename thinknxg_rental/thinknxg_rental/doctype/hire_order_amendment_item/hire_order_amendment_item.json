@@ -1,0 +1,193 @@
+{
+ "actions": [],
+ "creation": "2026-12-17 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "istable": 1,
+ "editable_grid": 1,
+ "modified": "2026-12-17 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "thinkNXG Rental",
+ "name": "Hire Order Amendment Item",
+ "owner": "Administrator",
+ "field_order": [
+  "action",
+  "item_code",
+  "item_name",
+  "uom",
+  "qty",
+  "rate_basis",
+  "rate",
+  "close_line",
+  "cb_a",
+  "customer_reference",
+  "customer_reference_date",
+  "required_from",
+  "expected_hire_days",
+  "vat_percent",
+  "estimated_amount",
+  "vat_amount",
+  "sb_prev",
+  "previous_qty",
+  "previous_rate_basis",
+  "previous_rate",
+  "previous_customer_reference",
+  "replacement_value",
+  "line_status"
+ ],
+ "fields": [
+  {
+   "fieldname": "action",
+   "fieldtype": "Select",
+   "label": "Change",
+   "options": "UNCHANGED\nMODIFY\nADD\nREMOVE",
+   "default": "UNCHANGED",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "item_code",
+   "fieldtype": "Link",
+   "label": "Item",
+   "options": "Item",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "item_name",
+   "fieldtype": "Data",
+   "label": "Item Name",
+   "read_only": 1,
+   "fetch_from": "item_code.item_name"
+  },
+  {
+   "fieldname": "uom",
+   "fieldtype": "Link",
+   "label": "UOM",
+   "options": "UOM",
+   "read_only": 1
+  },
+  {
+   "fieldname": "qty",
+   "fieldtype": "Float",
+   "label": "Qty",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "rate_basis",
+   "fieldtype": "Select",
+   "label": "Rate Basis",
+   "options": "Monthly\nWeekly\nDaily",
+   "default": "Monthly",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "rate",
+   "fieldtype": "Currency",
+   "label": "Rate",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "close_line",
+   "fieldtype": "Check",
+   "label": "Close Line",
+   "description": "No further delivery or reservation of this item. Only when nothing is at site or reserved."
+  },
+  {
+   "fieldname": "cb_a",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "customer_reference",
+   "fieldtype": "Data",
+   "label": "Line LPO / Reference",
+   "description": "Carried to the deliveries and invoice rows of this item from the effective date"
+  },
+  {
+   "fieldname": "customer_reference_date",
+   "fieldtype": "Date",
+   "label": "Line LPO Date"
+  },
+  {
+   "fieldname": "required_from",
+   "fieldtype": "Date",
+   "label": "Required From",
+   "description": "Planned start of the added material. Billing still follows the actual delivery date."
+  },
+  {
+   "fieldname": "expected_hire_days",
+   "fieldtype": "Int",
+   "label": "Expected Hire Days"
+  },
+  {
+   "fieldname": "vat_percent",
+   "fieldtype": "Percent",
+   "label": "VAT %"
+  },
+  {
+   "fieldname": "estimated_amount",
+   "fieldtype": "Currency",
+   "label": "Estimated Amount",
+   "read_only": 1
+  },
+  {
+   "fieldname": "vat_amount",
+   "fieldtype": "Currency",
+   "label": "VAT Amount",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_prev",
+   "fieldtype": "Section Break",
+   "label": "Before this revision",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "previous_qty",
+   "fieldtype": "Float",
+   "label": "Previous Qty",
+   "read_only": 1
+  },
+  {
+   "fieldname": "previous_rate_basis",
+   "fieldtype": "Data",
+   "label": "Previous Rate Basis",
+   "read_only": 1
+  },
+  {
+   "fieldname": "previous_rate",
+   "fieldtype": "Currency",
+   "label": "Previous Rate",
+   "read_only": 1
+  },
+  {
+   "fieldname": "previous_customer_reference",
+   "fieldtype": "Data",
+   "label": "Previous Line LPO",
+   "read_only": 1
+  },
+  {
+   "fieldname": "replacement_value",
+   "fieldtype": "Currency",
+   "label": "Replacement Value"
+  },
+  {
+   "fieldname": "line_status",
+   "fieldtype": "Data",
+   "label": "Line Status",
+   "read_only": 1,
+   "hidden": 1
+  }
+ ],
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "links": []
+}

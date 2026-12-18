@@ -3,7 +3,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, flt, getdate
 
-from thinknxg_rental.services import ledger, stock
+from thinknxg_rental.services import ledger, stock, transport
 from thinknxg_rental.services import warehouses as rw
 from thinknxg_rental.services.utils import (
 	get_available_qty,
@@ -50,9 +50,13 @@ class HireDeliveryOrder(Document):
 					frappe.format(self._contract.last_billed_upto, {"fieldtype": "Date"})
 				)
 			)
+		# the LPO is taken from the contract (which took it from the Hire Order) only while empty: a value entered here is kept
+		if not self.customer_reference and self._contract.get("customer_reference"):
+			self.customer_reference = self._contract.customer_reference
 		self.set_reserved_warehouses()
 		self.validate_items()
 		self.validate_reservation()
+		transport.validate(self)
 
 	def set_reserved_warehouses(self):
 		"""Own stock leaves from the warehouses it was reserved in. A row without a warehouse is split
@@ -235,6 +239,8 @@ class HireDeliveryOrder(Document):
 			if d.source_warehouse != d.target_warehouse:
 				key = (d.item_code, d.source_warehouse)
 				per_bin[key] = per_bin.get(key, 0) + flt(d.qty)
+			if not d.get("customer_reference") and contract_items.get(d.item_code) and contract_items[d.item_code].get("customer_reference"):
+				d.customer_reference = contract_items[d.item_code].customer_reference
 			d.weight = flt(d.qty) * flt(get_profile(d.item_code).get("weight_per_unit"))
 			if not d.additional_item:
 				per_item[d.item_code] = per_item.get(d.item_code, 0) + flt(d.qty)
@@ -243,6 +249,8 @@ class HireDeliveryOrder(Document):
 
 		for item_code, qty in per_item.items():
 			row = contract_items[item_code]
+			if cint(row.get("line_closed")):
+				frappe.throw(_("{0} was closed on the Hire Order by an amendment and can no longer be delivered").format(frappe.bold(item_code)))
 			balance = flt(row.qty) - flt(row.dispatched_qty)
 			if qty > balance + 1e-6:
 				frappe.throw(
@@ -433,6 +441,10 @@ class HireDeliveryOrder(Document):
 			)
 		self.add_to_contract()
 		self.update_related()
+		transport.post(self)
+
+	def before_update_after_submit(self):
+		transport.before_update_after_submit(self)
 
 	def on_cancel(self):
 		balance = ledger.get_site_balance(self.rental_contract)
@@ -448,6 +460,7 @@ class HireDeliveryOrder(Document):
 		ledger.delete_entries(self.doctype, self.name)
 		self.take_from_contract()
 		self.update_related()
+		transport.cancel(self)
 
 	def update_related(self):
 		from thinknxg_rental.thinknxg_rental.doctype.rental_material_reservation.rental_material_reservation import (
@@ -513,6 +526,7 @@ def get_dispatch_items(rental_contract: str, reservation: str | None = None):
 			"contract_qty": d.qty,
 			"previously_delivered": d.dispatched_qty,
 			"balance_to_deliver": pending,
+			"customer_reference": d.get("customer_reference"),
 		}
 		taken = {}
 

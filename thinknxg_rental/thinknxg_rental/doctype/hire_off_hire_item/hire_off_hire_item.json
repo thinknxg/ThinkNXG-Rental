@@ -17,6 +17,12 @@
   "returned_qty",
   "lost_qty",
   "excess_qty",
+  "repairable_qty",
+  "beyond_repair_qty",
+  "good_qty",
+  "inspection_completed",
+  "repairable_serial_no",
+  "beyond_repair_serial_no",
   "pending_qty",
   "cb_67",
   "requires_inspection",
@@ -54,7 +60,7 @@
    "options": "Item",
    "reqd": 1,
    "in_list_view": 1,
-   "columns": 3
+   "columns": 2
   },
   {
    "fieldname": "item_name",
@@ -140,9 +146,59 @@
    "fieldname": "excess_qty",
    "fieldtype": "Float",
    "label": "Excess",
+   "in_list_view": 0,
+   "description": "Material received over and above what is at site. Own stock only; it goes into the Excess Warehouse."
+  },
+  {
+   "fieldname": "repairable_qty",
+   "fieldtype": "Float",
+   "label": "Repairable",
    "in_list_view": 1,
    "columns": 1,
-   "description": "Material received over and above what is at site. Own stock only; it goes into the Excess Warehouse."
+   "default": "0",
+   "non_negative": 1,
+   "description": "Part of the returned quantity that needs repair. Not added to Returned."
+  },
+  {
+   "fieldname": "beyond_repair_qty",
+   "fieldtype": "Float",
+   "label": "Beyond Repair",
+   "in_list_view": 1,
+   "columns": 1,
+   "default": "0",
+   "non_negative": 1,
+   "description": "Part of the returned quantity that is beyond repair. Not added to Returned."
+  },
+  {
+   "fieldname": "good_qty",
+   "fieldtype": "Float",
+   "label": "Good",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Returned - Repairable - Beyond Repair"
+  },
+  {
+   "fieldname": "inspection_completed",
+   "fieldtype": "Check",
+   "label": "Inspected",
+   "in_list_view": 1,
+   "columns": 1,
+   "no_copy": 1,
+   "description": "Tick when this row was inspected on return. Entering a Repairable or Beyond Repair quantity ticks it."
+  },
+  {
+   "fieldname": "repairable_serial_no",
+   "fieldtype": "Small Text",
+   "label": "Repairable Serial No",
+   "depends_on": "eval:doc.serial_no && flt(doc.repairable_qty)>0",
+   "description": "Serial numbers of the repairable units, one per line"
+  },
+  {
+   "fieldname": "beyond_repair_serial_no",
+   "fieldtype": "Small Text",
+   "label": "Beyond Repair Serial No",
+   "depends_on": "eval:doc.serial_no && flt(doc.beyond_repair_qty)>0",
+   "description": "Serial numbers of the beyond-repair units, one per line"
   },
   {
    "fieldname": "pending_qty",
@@ -167,7 +223,7 @@
    "label": "Return To",
    "options": "Warehouse",
    "in_list_view": 1,
-   "columns": 2,
+   "columns": 1,
    "description": "Warehouse the returned material goes to"
   },
   {

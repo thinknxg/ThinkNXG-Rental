@@ -93,9 +93,9 @@ equal the defaults; setting one of them from older code or scripts makes that wa
   different cross hire warehouse, the custody ledger records a same-day transfer pair (no billing effect).
 - Billing is unchanged: it follows the at-site quantity and the last billable date as before.
 
-### Inspection (Rental Return Inspection)
+### Inspection (on the Hire Off-Hire Note)
 
-Good -> the row's **Good Stock To** (defaults to the off-hire's Good Stock Returns To, else the default own
+Good -> the row's **Return To** (defaults to the off-hire's Good Stock Returns To, else the default own
 warehouse; only an active own warehouse is accepted), Repairable -> repair warehouse, Beyond Repair ->
 scrap warehouse. Stock under inspection is never available. Cross hire rows never move into own stock.
 
@@ -132,7 +132,6 @@ New DocType: **Rental Warehouse** (child: warehouse, location, is_default, is_ac
 | Rental Material Reservation Item | `location`; `item_code` indexed |
 | Hire Delivery Item | `location` |
 | Hire Off-Hire Item | `return_to_warehouse`, `location`, `delivered_from`, `delivery_order`, `site_warehouse`, `stock_entry` |
-| Rental Return Inspection Item | `good_warehouse`, `delivered_from` |
 | Rental Ownership Ledger | `origin_warehouse` (Delivered From), `source_warehouse`, `target_warehouse`, `stock_entry`; movement type `Transfer` |
 | Cross Hire Order | `receipt_warehouse` now editable (label Cross Hire Warehouse) |
 | Stock Entry (custom) | `nxg_cross_hire_order` |

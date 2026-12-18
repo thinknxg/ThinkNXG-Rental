@@ -3,6 +3,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, date_diff, flt, get_last_day, getdate, nowdate
 from thinknxg_rental.services.billing import append_taxes
+from thinknxg_rental.services import contract_discount
 from thinknxg_rental.services.utils import as_system, billable_units, get_settings
 
 
@@ -143,6 +144,9 @@ def _period_rows(jcr,line,row,hoc):
     qty=flt(row.get("job_qty")) or flt(line.job_qty) or 1
     extra=flt(row.get("additional_charges")) if row.billing_type=="Contract" else 0  # billed on its own row
     span=f"{_dmy(row.period_from)} to {_dmy(row.period_to)}"; amount=flt(row.amount)-extra; unit=flt(amount/qty,3)
+    if abs(qty-round(qty))>1e-9:
+        # a staged job (e.g. 0.5 of a job): ERPNext refuses a fraction of a whole-number UOM such as Nos, so the row is one charge for the same amount
+        qty=1; unit=flt(amount,3)
     values={"item_code":line.job_type,"item_name":line.job_type_name,"qty":qty,"rate":unit,"project":hoc.project,"cost_center":hoc.cost_center,
             "nxg_jcr":jcr.name,"nxg_jcr_billing_schedule":row.name,"nxg_locked_rate":unit,"nxg_locked_amount":amount,
             "nxg_hoc_amendment":row.get("hoc_amendment"),"nxg_hoc_job_line":row.get("contract_item"),"nxg_revision_no":cint(row.get("revision_no"))}
@@ -218,6 +222,13 @@ def _create_invoice(schedule_names, posting_date=None, due_date=None):
                         "nxg_hoc_amendment":r.get("hoc_amendment"),"nxg_hoc_job_line":r.get("contract_item"),"nxg_revision_no":cint(r.get("revision_no"))})
         missing=set(mine)-{l.name for l in j.job_lines}
         if missing: frappe.throw(_("JCR Job Line {0} not found").format(", ".join(missing)))
+    # the discount agreed on each Hire Order Contract, shared over its invoices (services/contract_discount.py)
+    gross_by_hoc={}
+    for it in si.items:
+        if it.get("nxg_jcr") and it.get("nxg_row_type")!="Title": gross_by_hoc[jcrs[it.nxg_jcr].hire_order_contract]=gross_by_hoc.get(jcrs[it.nxg_jcr].hire_order_contract,0)+flt(it.qty)*flt(it.rate)
+    for hoc_name,amount in contract_discount.apply_hoc(si,gross_by_hoc,hocs_by_name:={h.name:h for h in hocs.values()}).items():
+        last=[it for it in si.items if it.get("nxg_jcr") and it.get("nxg_row_type")!="Title" and jcrs[it.nxg_jcr].hire_order_contract==hoc_name][-1]
+        last.nxg_contract_discount=amount
     append_taxes(si,"Sales Taxes and Charges Template",first_hoc.taxes_and_charges); si.flags.ignore_permissions=True
     with as_system():
         si.insert()
@@ -225,9 +236,11 @@ def _create_invoice(schedule_names, posting_date=None, due_date=None):
             frappe.db.set_value("Sales Invoice",si.name,"due_date",getdate(due_date),update_modified=False)
             frappe.db.sql("update `tabPayment Schedule` set due_date=%s where parent=%s and parenttype='Sales Invoice'",(getdate(due_date),si.name))
             si.reload()
-        ratio=flt(si.total_taxes_and_charges)/flt(si.net_total) if flt(si.net_total) else 0
+        # each period's share of the invoice's VAT and total (the total is after any contract discount)
+        tax_ratio=flt(si.total_taxes_and_charges)/flt(si.total) if flt(si.total) else 0
+        total_ratio=flt(si.grand_total)/flt(si.total) if flt(si.total) else 1
         for r in rows: frappe.db.set_value("JCR Billing Schedule",r.name,{"sales_invoice":si.name,"status":"Invoiced" if flt(r.amount)>0 else r.status,"billed":1,
-            "tax_amount":flt(flt(r.amount)*ratio,2),"total_amount":flt(flt(r.amount)*(1+ratio),2)})
+            "tax_amount":flt(flt(r.amount)*tax_ratio,2),"total_amount":flt(flt(r.amount)*total_ratio,2)})
     if cint(get_settings().auto_submit_sales_invoice): si.submit()
     for n in jcrs: update_jcr_progress(n)
     return si.name

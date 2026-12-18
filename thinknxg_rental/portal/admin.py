@@ -69,8 +69,6 @@ def get_board():
 	queues = [
 		(_("Customer requests waiting"), count("Rental Portal Request", {"status": "Open"}), "/rental/admin/requests", "act"),
 		(_("Delivery orders in draft"), count("Hire Delivery Order", {"docstatus": 0}), desk("Hire Delivery Order", docstatus=0), "act"),
-		(_("Returns awaiting inspection"), count("Hire Off-Hire Note", {"docstatus": 1, "inspection_status": "Pending"}),
-			desk("Hire Off-Hire Note", inspection_status="Pending", docstatus=1), "act"),
 		(_("Damage settlements to invoice"), count("Rental Damage Settlement", {"docstatus": 1, "status": "To Invoice"}),
 			desk("Rental Damage Settlement", status="To Invoice"), "act"),
 		(_("Contracts due for billing"), billing_due, "/rental/admin/billing", "act"),
@@ -118,7 +116,6 @@ RECENT = (
 	# doctype, entry menu, date field, what it is, quantity field
 	("Hire Delivery Order", "delivery-order", "posting_date", "Delivered", "total_qty"),
 	("Hire Off-Hire Note", "off-hire-note", "return_date", "Returned", "total_returned_qty"),
-	("Rental Return Inspection", "return-inspection", "inspection_date", "Inspected", "total_returned_qty"),
 	("Job Completion Report", "jcr", "modified", "Job report", None),
 	("Rental Contract", "rental-contract", "contract_date", "Contract", "total_contract_qty"),
 	("Cross Hire Off-Hire Note", "cross-hire-off-hire", "off_hire_date", "Back to supplier", "total_qty"),
