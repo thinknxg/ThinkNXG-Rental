@@ -22,6 +22,13 @@ thinknxg_rental.fetch_rental_details = function (frm, cdt, cdn, extra) {
 };
 
 frappe.ui.form.on("Hire Order", {
+	// the default rate basis is the basis of every row; each row then re-prices itself at its own basis (see Hire Order Item below)
+	rate_basis(frm) {
+		(frm.doc.items || []).forEach((d) => {
+			if (d.rate_basis !== frm.doc.rate_basis) frappe.model.set_value(d.doctype, d.name, "rate_basis", frm.doc.rate_basis);
+		});
+		frm.refresh_field("items");
+	},
 	setup(frm) {
 		frm.set_query("item_code", "items", () => ({ filters: { is_stock_item: 1, disabled: 0 } }));
 		frm.set_query("rental_site", () => ({ filters: { customer: frm.doc.customer, disabled: 0 } }));
@@ -65,6 +72,10 @@ thinknxg_rental.show_revision_history = function (frm) {
 };
 
 frappe.ui.form.on("Hire Order Item", {
+	items_add(frm, cdt, cdn) {
+		// a new row starts on the order's Default Rate Basis
+		if (frm.doc.rate_basis) frappe.model.set_value(cdt, cdn, "rate_basis", frm.doc.rate_basis);
+	},
 	item_code(frm, cdt, cdn) {
 		// a new row starts from the profile's damage and loss charges; once saved it keeps its own
 		thinknxg_rental.fetch_rental_details(frm, cdt, cdn, ["security_deposit_rate", "replacement_value", "available_qty",
