@@ -5,22 +5,20 @@ Everything was tested on a separate v16 test bench; **no migration or change was
 
 ## 1. Return inspection inside the Hire Off-Hire Note (native)
 
+* Returned material is inspected on the note and nowhere else. The separate **Rental Return Inspection** document, the
+  **All Returned in Good Condition** tick, the note's *Inspection Status* and the *Inspection Pending* status are removed.
 * Item rows carry: Returned, Lost, Repairable, Beyond Repair, Good (read-only = Returned - Repairable - Beyond Repair),
-  Previously returned / At Site / Balance (existing columns), and an **Inspected** tick. A note-level **All Returned in Good
-  Condition** tick ticks every row and clears Repairable / Beyond Repair.
-* A row is *inspected on the note* when Inspected is ticked, all-good is ticked, or a Repairable / Beyond Repair quantity is
-  entered. On submit, one Stock Entry moves it from the site warehouse straight to **good stock** (Return To), the **repair
-  warehouse** and the **scrap warehouse**. No inspection warehouse hop and **no Rental Return Inspection** is created.
-  Serial numbers of the repairable / beyond-repair units are named on the row; the rest are good.
-* The note's `inspection_status` becomes `Completed` (all inspected), or stays `Pending` for rows not inspected. Those rows
-  still go to the inspection warehouse and are completed by the existing Rental Return Inspection, which now lists only them.
-* Damage Settlement and Contract Closure read Lost / Repairable / Beyond Repair from the note rows (marker
-  `inspected_in_note`), and from the Return Inspection for rows inspected the old way. Nothing is counted twice.
+  Previously returned / At Site / Balance (existing columns), and an **Inspected** tick.
+* A row that needs inspection will not submit until it is ticked **Inspected** (all of it is good) or carries a Repairable /
+  Beyond Repair quantity (which counts as inspected). On submit, one Stock Entry moves it from the site warehouse straight to
+  **good stock** (Return To), the **repair warehouse** and the **scrap warehouse**. There is no inspection-warehouse hop.
+  Serial numbers of the repairable / beyond-repair units are named on the row; the rest are good. The note is `Completed`.
+* Damage Settlement and Contract Closure read Lost / Repairable / Beyond Repair from the note rows only.
 * Rules unchanged: Repairable + Beyond Repair <= Returned; Lost stays outside Returned; an item that needs no inspection
   cannot carry a repair quantity; cross-hired material stays in the cross-hire warehouse and only feeds the settlement.
-* **Historical records:** existing Rental Return Inspections and their notes are not touched or migrated. Old notes have
-  `inspected_in_note = 0`, so they are never reprocessed; no data patch is needed. Cancelling an integrated note reverses
-  its single stock entry. A note with a manual inspection must still have that inspection cancelled first.
+* **No backward compatibility:** patch `v2_15.remove_return_inspection` deletes the Rental Return Inspection DocTypes and
+  turns old *Inspection Pending* notes into *Completed*. Existing inspection records are not migrated. Cancelling a note
+  reverses its single stock entry.
 
 ## 2. Off-Hire references and one search
 
