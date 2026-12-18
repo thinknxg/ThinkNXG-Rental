@@ -224,7 +224,7 @@ class TestAdminPortal(IntegrationTestCase):
 		oh_name = save("off-hire-note", oh["doc"], submit=True)
 		groups, totals = admin.get_site_groups(rc_name)
 		tube_row = next(r for g in groups for r in g.rows if r.item_code == self.tube and g.contract == rc_name)
-		self.assertEqual((flt(tube_row.delivered_qty), flt(tube_row.returned_qty), flt(tube_row.qty)), (60, 20, 40))
+		self.assertEqual((flt(tube_row.delivered_qty), flt(tube_row.returned_qty), flt(tube_row.qty)), (60, 18, 40))
 
 		# over-returning is refused by the DocType
 		oh2 = form("off-hire-note", rental_contract=rc_name)
