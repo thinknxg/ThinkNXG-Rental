@@ -1,6 +1,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.model.naming import make_autoname
 from frappe.utils import cint, date_diff, flt, getdate, nowdate
 
 from thinknxg_rental.services import hoc_revisions, jcr_billing
@@ -11,6 +12,16 @@ class JobCompletionReport(Document):
     """Multi-line JCR. One report can contain several Hire Order Contract job lines.
     Each row has independent erection/dismantle dates and billing terms. Legacy single-line
     fields are retained hidden for backward compatibility with older JCRs."""
+
+    def autoname(self):
+        project = None
+        if self.hire_order_contract:
+            project = frappe.db.get_value("Hire Order Contract", self.hire_order_contract, "project")
+        if not project and self.rental_site:
+            project = frappe.db.get_value("Rental Site", self.rental_site, "project")
+        if not project:
+            frappe.throw(_("Set a Project on the Hire Order Contract or Rental Site before saving the JCR"))
+        self.name = make_autoname(f"JCR-{project}-{nowdate()[:4]}-.####")
 
     def validate(self):
         self.resolve_source_contract()
