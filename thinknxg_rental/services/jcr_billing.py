@@ -144,7 +144,10 @@ def _period_rows(jcr,line,row,hoc):
     qty=flt(row.get("job_qty")) or flt(line.job_qty) or 1
     extra=flt(row.get("additional_charges")) if row.billing_type=="Contract" else 0  # billed on its own row
     span=f"{_dmy(row.period_from)} to {_dmy(row.period_to)}"; amount=flt(row.amount)-extra; unit=flt(amount/qty,3)
-    if abs(qty-round(qty))>1e-9:
+    real_qty=qty; per_unit=unit
+    uoms=frappe.db.get_value("Item",line.job_type,["sales_uom","stock_uom"])
+    uom=(uoms[0] or uoms[1]) if uoms else None
+    if abs(qty-round(qty))>1e-9 and (not uom or cint(frappe.db.get_value("UOM",uom,"must_be_whole_number"))):
         # a staged job (e.g. 0.5 of a job): ERPNext refuses a fraction of a whole-number UOM such as Nos, so the row is one charge for the same amount
         qty=1; unit=flt(amount,3)
     values={"item_code":line.job_type,"item_name":line.job_type_name,"qty":qty,"rate":unit,"project":hoc.project,"cost_center":hoc.cost_center,
@@ -155,8 +158,9 @@ def _period_rows(jcr,line,row,hoc):
                        "nxg_contract_days":row.days,"nxg_contract_amount":amount})
     else:
         basis=line.excess_rate_basis or "Daily"
-        if basis=="Daily": calc=f"{row.days} Days x {_n(line.excess_rate)}={_n(unit)}"
-        else: calc=f"{row.days} Days @ {_n(line.excess_rate)} ({basis})={_n(unit)}"
+        if basis=="Daily": calc=f"{row.days} Days x {_n(line.excess_rate)}={_n(per_unit)}"
+        else: calc=f"{row.days} Days @ {_n(line.excess_rate)} ({basis})={_n(per_unit)}"
+        if qty!=real_qty: calc+=f" x {_n(real_qty)}={_n(amount)}"
         values.update({"nxg_row_type":"Excess","description":f"{span}={calc}","nxg_excess_days":row.days,"nxg_excess_period":span,
                        "nxg_excess_charge":unit,"nxg_excess_amount":amount})
     return values
