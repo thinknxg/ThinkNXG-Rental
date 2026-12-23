@@ -353,15 +353,15 @@ def ensure_lead_extras():
 	from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 	create_custom_fields({"Lead": [
 		dict(fieldname="nxg_lead_date", label="Date", fieldtype="Date", insert_after="fax"),
-		# Hire Period of a Material Hire requirement: the Quotation's fields, under the same names, all optional. They go to the
+		# Hire Period of a Material Hire requirement: the Quotation's fields, under the same names, all optional (the two Selects start blank). They go to the
 		# Quotation by name (get_mapped_doc copies a field only when the Lead has a value, so the Quotation's defaults stand otherwise).
 		dict(fieldname="nxg_lead_hire_sb", label="Hire Period", fieldtype="Section Break", insert_after="nxg_project_contact_email", depends_on="eval:doc.deal_type=='Material Hire'"),
 		dict(fieldname="nxg_required_from", label="Required From", fieldtype="Date", insert_after="nxg_lead_hire_sb", hidden=0, reqd=0, mandatory_depends_on=""),
 		dict(fieldname="nxg_expected_return_date", label="Expected Return Date", fieldtype="Date", insert_after="nxg_required_from", hidden=0, reqd=0, mandatory_depends_on=""),
 		dict(fieldname="nxg_hire_period_days", label="Hire Period (Days)", fieldtype="Int", insert_after="nxg_expected_return_date", read_only=1, no_copy=1, hidden=0),
 		dict(fieldname="nxg_lead_hire_cb", label="", fieldtype="Column Break", insert_after="nxg_hire_period_days"),
-		dict(fieldname="nxg_default_rate_basis", label="Default Rate Basis", fieldtype="Select", options="Monthly\nWeekly\nDaily", insert_after="nxg_lead_hire_cb"),
-		dict(fieldname="nxg_billing_cycle", label="Billing Cycle", fieldtype="Select", options="Monthly\nWeekly\nDaily\nCustom", insert_after="nxg_default_rate_basis"),
+		dict(fieldname="nxg_default_rate_basis", label="Default Rate Basis", fieldtype="Select", options="\nMonthly\nWeekly\nDaily", insert_after="nxg_lead_hire_cb"),
+		dict(fieldname="nxg_billing_cycle", label="Billing Cycle", fieldtype="Select", options="\nMonthly\nWeekly\nDaily\nCustom", insert_after="nxg_default_rate_basis"),
 		dict(fieldname="nxg_owner_middle_name", label="Middle Name", fieldtype="Data", insert_after="nxg_owner_first_name", read_only=0, fetch_from="lead_owner.middle_name", fetch_if_empty=1),
 	]}, update=True)
 	make_property_setter("Lead", "contact_info_tab", "hidden", "1", "Check", validate_fields_for_doctype=False)

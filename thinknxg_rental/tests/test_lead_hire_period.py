@@ -31,7 +31,9 @@ class TestLeadHirePeriod(IntegrationTestCase):
 		# same definitions as on the Quotation
 		q = frappe.get_meta("Quotation")
 		for f in FIELDS:
-			self.assertEqual((meta.get_field(f).fieldtype, meta.get_field(f).options), (q.get_field(f).fieldtype, q.get_field(f).options), f)
+			lead_options = [o for o in (meta.get_field(f).options or "").split("\n") if o]  # the Lead's Selects also allow blank
+			quotation_options = [o for o in (q.get_field(f).options or "").split("\n") if o]
+			self.assertEqual((meta.get_field(f).fieldtype, lead_options), (q.get_field(f).fieldtype, quotation_options), f)
 
 	def test_1_lead_without_rental_details(self):
 		lead = self.lead()  # saves without any of the new fields
