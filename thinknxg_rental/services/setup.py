@@ -37,7 +37,7 @@ def get_custom_fields():
 			dict(fieldname="rental_site", label="Rental Site", fieldtype="Link", options="Rental Site", insert_after="project",
 			        description="Optional. The customer's site for this requirement; carried to the Quotation."),
 			# Layout (Nov 2026): Organization & Contact at the top, then Project & Deal, then Tender & Assignment.
-			# The order itself is set by arrange_lead_layout(); Gender, Branches and the hire-period fields are hidden, not removed.
+			# The order itself is set by arrange_lead_layout(); Gender and Branches are hidden, not removed. The Hire Period section (Material Hire) follows the Quotation's.
 			dict(fieldname="nxg_contact_sb", label="Contact Person", fieldtype="Section Break", insert_after="last_name"),
 			dict(fieldname="nxg_branches", label="Branches / Subsidiary Companies", fieldtype="Small Text", insert_after="company_name", hidden=1),
 			dict(fieldname="nxg_project_sb", label="Project & Deal", fieldtype="Section Break", insert_after="phone_ext"),
@@ -46,9 +46,9 @@ def get_custom_fields():
 			dict(fieldname="nxg_project_contact_job_title", label="Project Contact Job Title", fieldtype="Data", insert_after="nxg_project_contact_name"),
 			dict(fieldname="nxg_project_contact_gender", label="Gender", fieldtype="Link", options="Gender", insert_after="nxg_project_contact_job_title", hidden=1),
 			dict(fieldname="nxg_project_contact_email", label="Project Contact Email", fieldtype="Data", options="Email", insert_after="nxg_project_contact_gender"),
-			dict(fieldname="nxg_required_from", label="Required From", fieldtype="Date", insert_after="project", hidden=1, mandatory_depends_on=""),
-			dict(fieldname="nxg_expected_return_date", label="Expected Return Date", fieldtype="Date", insert_after="nxg_required_from", hidden=1, mandatory_depends_on=""),
-			dict(fieldname="nxg_hire_period_days", label="Hire Period (Days)", fieldtype="Int", insert_after="nxg_expected_return_date", read_only=1, no_copy=1, hidden=1),
+			dict(fieldname="nxg_required_from", label="Required From", fieldtype="Date", insert_after="project", mandatory_depends_on=""),
+			dict(fieldname="nxg_expected_return_date", label="Expected Return Date", fieldtype="Date", insert_after="nxg_required_from", mandatory_depends_on=""),
+			dict(fieldname="nxg_hire_period_days", label="Hire Period (Days)", fieldtype="Int", insert_after="nxg_expected_return_date", read_only=1, no_copy=1),
 			dict(fieldname="nxg_tender_sb", label="Tender & Assignment", fieldtype="Section Break", insert_after="nxg_project_contact_email"),
 			dict(fieldname="nxg_tender_assignee", label="Tender (Assignee) Name", fieldtype="Link", options="User", insert_after="nxg_tender_sb", description="Defaults to the Lead Owner; change it if the tender is assigned to someone else."),
 			dict(fieldname="nxg_tender_cb", label="", fieldtype="Column Break", insert_after="nxg_tender_assignee"),
@@ -315,6 +315,8 @@ LEAD_LAYOUT = [
 	"column_break_16", "last_name", "phone_ext", "lead_name", "contact_info_tab",
 	"nxg_project_sb", "deal_type", "project_title", "nxg_rental_site_profile", "project",
 	"nxg_project_cb", "status", "utm_source", "nxg_project_contact_name", "nxg_project_contact_job_title", "nxg_project_contact_email",
+	"nxg_lead_hire_sb", "nxg_required_from", "nxg_expected_return_date", "nxg_hire_period_days",
+	"nxg_lead_hire_cb", "nxg_default_rate_basis", "nxg_billing_cycle",
 	"nxg_tender_sb", "lead_owner", "nxg_tender_assignee", "nxg_tender_cb", "nxg_tender_final_submission_date", "nxg_tender_finalization_date",
 	"nxg_owner_sb", "nxg_owner_salutation", "nxg_owner_job_title",
 	"nxg_owner_cb", "nxg_owner_first_name", "nxg_owner_email",
@@ -322,7 +324,6 @@ LEAD_LAYOUT = [
 	"nxg_owner_cb3", "nxg_owner_last_name",
 	# hidden fields stay in the last section
 	"gender", "type", "request_type", "nxg_owner_gender", "nxg_owner_phone", "nxg_owner_mobile", "nxg_branches", "nxg_project_contact_gender",
-	"nxg_required_from", "nxg_expected_return_date", "nxg_hire_period_days",
 ]
 LEAD_OBSOLETE = ("nxg_project_contact_sb", "nxg_project_contact_cb", "nxg_hire_period_sb", "nxg_hire_period_cb")
 
@@ -352,6 +353,15 @@ def ensure_lead_extras():
 	from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 	create_custom_fields({"Lead": [
 		dict(fieldname="nxg_lead_date", label="Date", fieldtype="Date", insert_after="fax"),
+		# Hire Period of a Material Hire requirement: the Quotation's fields, under the same names, all optional. They go to the
+		# Quotation by name (get_mapped_doc copies a field only when the Lead has a value, so the Quotation's defaults stand otherwise).
+		dict(fieldname="nxg_lead_hire_sb", label="Hire Period", fieldtype="Section Break", insert_after="nxg_project_contact_email", depends_on="eval:doc.deal_type=='Material Hire'"),
+		dict(fieldname="nxg_required_from", label="Required From", fieldtype="Date", insert_after="nxg_lead_hire_sb", hidden=0, reqd=0, mandatory_depends_on=""),
+		dict(fieldname="nxg_expected_return_date", label="Expected Return Date", fieldtype="Date", insert_after="nxg_required_from", hidden=0, reqd=0, mandatory_depends_on=""),
+		dict(fieldname="nxg_hire_period_days", label="Hire Period (Days)", fieldtype="Int", insert_after="nxg_expected_return_date", read_only=1, no_copy=1, hidden=0),
+		dict(fieldname="nxg_lead_hire_cb", label="", fieldtype="Column Break", insert_after="nxg_hire_period_days"),
+		dict(fieldname="nxg_default_rate_basis", label="Default Rate Basis", fieldtype="Select", options="Monthly\nWeekly\nDaily", insert_after="nxg_lead_hire_cb"),
+		dict(fieldname="nxg_billing_cycle", label="Billing Cycle", fieldtype="Select", options="Monthly\nWeekly\nDaily\nCustom", insert_after="nxg_default_rate_basis"),
 		dict(fieldname="nxg_owner_middle_name", label="Middle Name", fieldtype="Data", insert_after="nxg_owner_first_name", read_only=0, fetch_from="lead_owner.middle_name", fetch_if_empty=1),
 	]}, update=True)
 	make_property_setter("Lead", "contact_info_tab", "hidden", "1", "Check", validate_fields_for_doctype=False)
