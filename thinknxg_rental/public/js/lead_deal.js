@@ -71,8 +71,32 @@ function nxg_lead_item_query(frm) {
 	});
 }
 
-// A new Material Hire row starts on the Lead's Default Rate Basis and its hire days, when they are set (all optional).
+// Material Hire rows follow the Lead's Default Rate Basis and Hire Period (Days), as on the Hire Order: changing either one
+// updates the rows, and a new row starts on them. A row can still be changed by hand afterwards.
+function nxg_lead_apply_to_rows(frm, only_blank) {
+	if (frm.doc.deal_type !== "Material Hire") return;
+	(frm.doc.items || []).forEach((row) => {
+		if (frm.doc.nxg_default_rate_basis && (!only_blank || !row.nxg_rate_basis)) frappe.model.set_value(row.doctype, row.name, "nxg_rate_basis", frm.doc.nxg_default_rate_basis);
+		if (frm.doc.nxg_hire_period_days && (!only_blank || !row.nxg_hire_days)) frappe.model.set_value(row.doctype, row.name, "nxg_hire_days", frm.doc.nxg_hire_period_days);
+	});
+}
+
+frappe.ui.form.on("Lead", {
+	nxg_default_rate_basis(frm) {
+		if (frm.doc.deal_type !== "Material Hire") return;
+		(frm.doc.items || []).forEach((row) => frappe.model.set_value(row.doctype, row.name, "nxg_rate_basis", frm.doc.nxg_default_rate_basis || ""));
+	},
+	nxg_hire_period_days(frm) { nxg_lead_apply_to_rows(frm, false); },
+	deal_type(frm) { nxg_lead_apply_to_rows(frm, true); },
+});
+
 frappe.ui.form.on("Lead Item", {
+	items_add(frm, cdt, cdn) {
+		const row = locals[cdt][cdn];
+		if (frm.doc.deal_type !== "Material Hire") return;
+		if (frm.doc.nxg_default_rate_basis) frappe.model.set_value(cdt, cdn, "nxg_rate_basis", frm.doc.nxg_default_rate_basis);
+		if (frm.doc.nxg_hire_period_days) frappe.model.set_value(cdt, cdn, "nxg_hire_days", frm.doc.nxg_hire_period_days);
+	},
 	item_code(frm, cdt, cdn) {
 		if (frm.doc.deal_type !== "Material Hire") return;
 		const row = locals[cdt][cdn];

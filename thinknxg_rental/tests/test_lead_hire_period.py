@@ -126,3 +126,10 @@ class TestLeadHirePeriod(IntegrationTestCase):
 		self.assertEqual(order.count("nxg_tender_sb"), 1)
 		self.assertLess(order.index("nxg_tender_sb"), order.index("activities_tab"))
 		self.assertEqual(order[-2:], ["activities_tab", "dashboard_tab"])
+
+	def test_blank_rows_follow_the_lead_defaults_in_the_quotation(self):
+		lead = self.lead(nxg_default_rate_basis="Weekly", nxg_required_from=nowdate(), nxg_expected_return_date=add_days(nowdate(), 9),
+			items=[{"item_code": self.tube, "qty": 2}, {"item_code": self.tube, "qty": 1, "nxg_rate_basis": "Daily", "nxg_hire_days": 3}])
+		q = self.quotation(lead)
+		self.assertEqual((q.items[0].nxg_rate_basis, q.items[0].nxg_hire_days), ("Weekly", 10))
+		self.assertEqual((q.items[1].nxg_rate_basis, q.items[1].nxg_hire_days), ("Daily", 3))  # set by hand: kept

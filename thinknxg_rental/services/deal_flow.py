@@ -129,6 +129,12 @@ def make_quotation_from_lead(source_name: str, target_doc=None):
 
         carry_to_quotation(src, target)
         _carry_lead_contacts(src, target)
+        if src.deal_type == "Material Hire":  # a row left blank follows the Lead's Default Rate Basis and Hire Period
+            for row in target.get("items") or []:
+                if not row.get("nxg_rate_basis") and src.get("nxg_default_rate_basis"):
+                    row.nxg_rate_basis = src.nxg_default_rate_basis
+                if not row.get("nxg_hire_days") and src.get("nxg_hire_period_days"):
+                    row.nxg_hire_days = src.nxg_hire_period_days
 
     return get_mapped_doc(
         "Lead",
