@@ -329,11 +329,20 @@ LEAD_LAYOUT = [
 LEAD_OBSOLETE = ("nxg_project_contact_sb", "nxg_project_contact_cb", "nxg_hire_period_sb", "nxg_hire_period_cb")
 
 
+# The Lead's own tabs (Activities, Notes, Connections) always come last. Everything else, ours included, is on the first
+# tab (Details), so a field that is missing from a stored order can never end up on the Connections tab.
+LEAD_TABS_TAIL = ["activities_tab", "open_activities_html", "all_activities_section", "all_activities_html",
+	"notes_tab", "notes_html", "notes", "dashboard_tab"]
+
+
 def lead_order(current):
-	"""New field order: LEAD_LAYOUT first (only fields that exist), then the rest in their present order."""
-	wanted = [f for f in LEAD_LAYOUT if f in current]
-	listed = set(wanted)
-	return wanted + [f for f in current if f not in listed]
+	"""New field order: LEAD_LAYOUT first (only fields that exist), then the rest in their present order, then the Lead's
+	tabs. A field is listed once, however many times an old stored order held it."""
+	current = list(dict.fromkeys(current))
+	tail = [f for f in LEAD_TABS_TAIL if f in current]
+	wanted = [f for f in LEAD_LAYOUT if f in current and f not in tail]
+	listed = set(wanted) | set(tail)
+	return wanted + [f for f in current if f not in listed] + tail
 
 
 def arrange_lead_layout():
