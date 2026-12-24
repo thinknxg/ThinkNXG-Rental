@@ -4,7 +4,7 @@ from frappe.model.mapper import get_mapped_doc
 
 from thinknxg_rental.hoc_vat import set_from_quotation
 from thinknxg_rental.services.damage_charges import quotation_row_charges
-from frappe.utils import nowdate
+from frappe.utils import date_diff, nowdate
 
 DEAL_TYPES = ("Material Hire", "Material Sale", "Hire Order Contract")
 
@@ -129,6 +129,15 @@ def make_quotation_from_lead(source_name: str, target_doc=None):
 
         carry_to_quotation(src, target)
         _carry_lead_contacts(src, target)
+        if src.deal_type == "Material Hire":  # a row left blank follows the Lead's Default Rate Basis and Hire Period
+            days = src.get("nxg_hire_period_days")
+            if not days and src.get("nxg_required_from") and src.get("nxg_expected_return_date"):
+                days = max(date_diff(src.nxg_expected_return_date, src.nxg_required_from) + 1, 0)
+            for lead_row, row in zip(src.get("items") or [], target.get("items") or []):  # same order as the Lead's rows
+                if not lead_row.get("nxg_rate_basis") and src.get("nxg_default_rate_basis"):
+                    row.nxg_rate_basis = src.nxg_default_rate_basis
+                if not lead_row.get("nxg_hire_days") and days:
+                    row.nxg_hire_days = days
 
     return get_mapped_doc(
         "Lead",
