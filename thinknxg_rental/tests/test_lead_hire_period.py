@@ -107,3 +107,22 @@ class TestLeadHirePeriod(IntegrationTestCase):
 
 	def test_lead_without_items_gives_a_quotation_without_rows(self):
 		self.assertEqual(len(self.quotation(self.lead()).items), 0)
+
+	# ------------------------------------------------------------------ Form layout
+	def test_every_lead_section_is_on_the_details_tab_once(self):
+		fields = frappe.get_meta("Lead").fields
+		names = [f.fieldname for f in fields]
+		self.assertEqual(len(names), len(set(names)))  # no field twice
+		labels = [f.label for f in fields if f.fieldtype == "Section Break" and f.label and not f.hidden]
+		self.assertEqual(len(labels), len(set(labels)), labels)  # no section twice
+		first_tab = next(i for i, f in enumerate(fields) if f.fieldtype == "Tab Break")
+		for name in ("nxg_project_sb", "nxg_lead_hire_sb", "nxg_lead_items_sb", "items", "nxg_tender_sb", "nxg_owner_sb"):
+			self.assertLess(names.index(name), first_tab, name)  # before Activities / Notes / Connections
+
+	def test_old_stored_order_is_healed(self):
+		from thinknxg_rental.services.setup import lead_order
+		stale = ["organization_section", "activities_tab", "nxg_tender_sb", "dashboard_tab", "nxg_tender_sb", "items", "nxg_project_sb"]
+		order = lead_order(stale)
+		self.assertEqual(order.count("nxg_tender_sb"), 1)
+		self.assertLess(order.index("nxg_tender_sb"), order.index("activities_tab"))
+		self.assertEqual(order[-2:], ["activities_tab", "dashboard_tab"])
