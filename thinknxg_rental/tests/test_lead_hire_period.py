@@ -8,11 +8,17 @@ from frappe.tests import UnitTestCase, IntegrationTestCase
 from frappe.utils import add_days, nowdate
 
 from thinknxg_rental.services.deal_flow import make_quotation_from_lead
+from thinknxg_rental.tests.test_admin_portal import prepare
 
 FIELDS = ("nxg_required_from", "nxg_expected_return_date", "nxg_default_rate_basis", "nxg_billing_cycle")
 
 
 class TestLeadHirePeriod(IntegrationTestCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		prepare(cls)
+
 	def lead(self, **values):
 		doc = frappe.get_doc({"doctype": "Lead", "first_name": "HP " + frappe.generate_hash(length=6),
 			"company_name": "HP Co " + frappe.generate_hash(length=6), "deal_type": "Material Hire", **values})
@@ -65,3 +71,39 @@ class TestLeadHirePeriod(IntegrationTestCase):
 	def test_return_date_before_start_is_still_only_a_form_check(self):
 		# no new server-side rule on the Lead: dates in any order save (the form's existing check is unchanged)
 		self.lead(nxg_required_from=nowdate(), nxg_expected_return_date=add_days(nowdate(), -1))
+
+	# ------------------------------------------------------------------ Items table
+	def test_items_table_is_on_the_lead_and_optional(self):
+		df = frappe.get_meta("Lead").get_field("items")
+		self.assertEqual((df.fieldtype, df.options, df.reqd), ("Table", "Lead Item", 0))
+		self.lead()  # a Lead without items saves
+
+	def test_item_row_fields_match_the_quotation_item(self):
+		lead_item, quotation_item = frappe.get_meta("Lead Item"), frappe.get_meta("Quotation Item")
+		for df in lead_item.fields:
+			if df.fieldtype in ("Section Break", "Column Break"):
+				continue
+			q = quotation_item.get_field(df.fieldname)
+			self.assertIsNotNone(q, df.fieldname)
+			self.assertEqual(q.fieldtype, df.fieldtype, df.fieldname)
+
+	def test_items_go_to_the_quotation_rows(self):
+		lead = self.lead(items=[
+			{"item_code": self.tube, "qty": 12, "nxg_rate_basis": "Weekly", "nxg_hire_days": 30},
+			{"item_code": self.tube, "qty": 3},
+		])
+		row = lead.items[0]
+		self.assertTrue(row.item_name and row.uom)  # fetched from the Item as on a Quotation row
+		q = self.quotation(lead)
+		self.assertEqual([r.item_code for r in q.items], [self.tube, self.tube])
+		self.assertEqual((q.items[0].qty, q.items[0].nxg_rate_basis, q.items[0].nxg_hire_days), (12, "Weekly", 30))
+		self.assertEqual(q.items[1].qty, 3)
+		self.assertEqual(q.items[1].nxg_rate_basis, "Monthly")  # blank on the Lead: the Quotation's own default
+		# the mapped Quotation saves and prices the rows like any new one
+		q.valid_till = add_days(nowdate(), 30)
+		q.insert()
+		self.assertEqual(len(q.items), 2)
+		self.assertTrue(q.items[0].nxg_monthly_rate or q.items[0].nxg_weekly_rate or q.items[0].rate is not None)
+
+	def test_lead_without_items_gives_a_quotation_without_rows(self):
+		self.assertEqual(len(self.quotation(self.lead()).items), 0)

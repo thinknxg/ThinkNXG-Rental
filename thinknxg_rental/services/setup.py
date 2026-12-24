@@ -317,6 +317,7 @@ LEAD_LAYOUT = [
 	"nxg_project_cb", "status", "utm_source", "nxg_project_contact_name", "nxg_project_contact_job_title", "nxg_project_contact_email",
 	"nxg_lead_hire_sb", "nxg_required_from", "nxg_expected_return_date", "nxg_hire_period_days",
 	"nxg_lead_hire_cb", "nxg_default_rate_basis", "nxg_billing_cycle",
+	"nxg_lead_items_sb", "items",
 	"nxg_tender_sb", "lead_owner", "nxg_tender_assignee", "nxg_tender_cb", "nxg_tender_final_submission_date", "nxg_tender_finalization_date",
 	"nxg_owner_sb", "nxg_owner_salutation", "nxg_owner_job_title",
 	"nxg_owner_cb", "nxg_owner_first_name", "nxg_owner_email",
@@ -362,6 +363,10 @@ def ensure_lead_extras():
 		dict(fieldname="nxg_lead_hire_cb", label="", fieldtype="Column Break", insert_after="nxg_hire_period_days"),
 		dict(fieldname="nxg_default_rate_basis", label="Default Rate Basis", fieldtype="Select", options="\nMonthly\nWeekly\nDaily", insert_after="nxg_lead_hire_cb"),
 		dict(fieldname="nxg_billing_cycle", label="Billing Cycle", fieldtype="Select", options="\nMonthly\nWeekly\nDaily\nCustom", insert_after="nxg_default_rate_basis"),
+		# The items the customer asks for: the same rows as a Quotation's (Lead Item), without prices. Optional; they go to the
+		# Quotation's Items table (services/deal_flow.make_quotation_from_lead), which prices them as any new row.
+		dict(fieldname="nxg_lead_items_sb", label="Items", fieldtype="Section Break", insert_after="nxg_billing_cycle", depends_on="eval:doc.deal_type"),
+		dict(fieldname="items", label="Items", fieldtype="Table", options="Lead Item", insert_after="nxg_lead_items_sb"),
 		dict(fieldname="nxg_owner_middle_name", label="Middle Name", fieldtype="Data", insert_after="nxg_owner_first_name", read_only=0, fetch_from="lead_owner.middle_name", fetch_if_empty=1),
 	]}, update=True)
 	make_property_setter("Lead", "contact_info_tab", "hidden", "1", "Check", validate_fields_for_doctype=False)

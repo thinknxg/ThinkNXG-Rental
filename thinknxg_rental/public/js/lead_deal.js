@@ -2,7 +2,9 @@ frappe.ui.form.on("Lead", {
 	setup(frm) {
 		// Existing customer: search by customer name only
 		frm.set_query("customer", () => ({ query: "thinknxg_rental.services.lead_fields.customer_name_search" }));
+		nxg_lead_item_query(frm);
 	},
+	deal_type(frm) { nxg_lead_item_query(frm); },
 	refresh(frm) {
 		nxg_site_defaults(frm);
 		if (frm.is_new() && frm.doc.lead_owner && !frm.doc.nxg_tender_assignee) frm.set_value("nxg_tender_assignee", frm.doc.lead_owner);
@@ -57,3 +59,24 @@ function nxg_site_defaults(frm) {
 		return values;
 	};
 }
+
+// Items: the same search as the Quotation's (sales items; Job Types only for a Hire Order Contract, never for other deals).
+function nxg_lead_item_query(frm) {
+	if (!frm.fields_dict.items) return; // field not created yet (migrate pending)
+	frm.set_query("item_code", "items", (doc) => {
+		const filters = { is_sales_item: 1, has_variants: 0 };
+		if (doc.customer) filters.customer = doc.customer;
+		if (doc.deal_type === "Hire Order Contract") filters.nxg_job_types_only = 1;
+		return { query: "thinknxg_rental.events.job_type.quotation_item_query", filters };
+	});
+}
+
+// A new Material Hire row starts on the Lead's Default Rate Basis and its hire days, when they are set (all optional).
+frappe.ui.form.on("Lead Item", {
+	item_code(frm, cdt, cdn) {
+		if (frm.doc.deal_type !== "Material Hire") return;
+		const row = locals[cdt][cdn];
+		if (!row.nxg_rate_basis && frm.doc.nxg_default_rate_basis) frappe.model.set_value(cdt, cdn, "nxg_rate_basis", frm.doc.nxg_default_rate_basis);
+		if (!row.nxg_hire_days && frm.doc.nxg_hire_period_days) frappe.model.set_value(cdt, cdn, "nxg_hire_days", frm.doc.nxg_hire_period_days);
+	},
+});

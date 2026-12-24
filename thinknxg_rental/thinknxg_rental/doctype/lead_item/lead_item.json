@@ -1,0 +1,156 @@
+{
+ "actions": [],
+ "creation": "2026-12-24 07:30:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "links": [],
+ "modified": "2026-12-24 07:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "thinkNXG Rental",
+ "name": "Lead Item",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1,
+ "field_order": [
+  "item_code",
+  "item_name",
+  "uom",
+  "qty",
+  "nxg_length",
+  "nxg_breadth",
+  "nxg_height",
+  "nxg_duration",
+  "nxg_period",
+  "nxg_included_days",
+  "nxg_weight",
+  "nxg_rate_basis",
+  "nxg_hire_days",
+  "description_section",
+  "description"
+ ],
+ "fields": [
+  {
+   "fieldname": "item_code",
+   "fieldtype": "Link",
+   "label": "Item Code",
+   "options": "Item",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "item_name",
+   "fieldtype": "Data",
+   "label": "Item Name",
+   "fetch_from": "item_code.item_name",
+   "fetch_if_empty": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "uom",
+   "fieldtype": "Link",
+   "label": "UOM",
+   "options": "UOM",
+   "fetch_from": "item_code.stock_uom",
+   "fetch_if_empty": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "qty",
+   "fieldtype": "Float",
+   "label": "Quantity",
+   "default": "1",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "nxg_length",
+   "fieldtype": "Float",
+   "label": "Length",
+   "depends_on": "eval:parent.deal_type==\"Hire Order Contract\"",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "nxg_breadth",
+   "fieldtype": "Float",
+   "label": "Breadth",
+   "depends_on": "eval:parent.deal_type==\"Hire Order Contract\"",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "nxg_height",
+   "fieldtype": "Float",
+   "label": "Height",
+   "depends_on": "eval:parent.deal_type==\"Hire Order Contract\"",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "nxg_duration",
+   "fieldtype": "Int",
+   "label": "Rotation",
+   "depends_on": "eval:parent.deal_type==\"Hire Order Contract\"",
+   "in_list_view": 1,
+   "columns": 1,
+   "description": "Number of periods. Blank counts as 1."
+  },
+  {
+   "fieldname": "nxg_period",
+   "fieldtype": "Select",
+   "label": "Period",
+   "options": "\nDays\nWeekly\nMonthly\nTimes",
+   "depends_on": "eval:parent.deal_type==\"Hire Order Contract\""
+  },
+  {
+   "fieldname": "nxg_included_days",
+   "fieldtype": "Int",
+   "label": "Contract Days",
+   "depends_on": "eval:[\"Material Hire\", \"Hire Order Contract\"].includes(parent.deal_type)",
+   "description": "Included contract days per job."
+  },
+  {
+   "fieldname": "nxg_weight",
+   "fieldtype": "Float",
+   "label": "Weight",
+   "depends_on": "eval:[\"Material Sale\", \"Material Hire\"].includes(parent.deal_type)"
+  },
+  {
+   "fieldname": "nxg_rate_basis",
+   "fieldtype": "Select",
+   "label": "Rate Basis",
+   "options": "\nMonthly\nWeekly\nDaily",
+   "depends_on": "eval:parent.deal_type==\"Material Hire\"",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "nxg_hire_days",
+   "fieldtype": "Int",
+   "label": "Hire Days",
+   "depends_on": "eval:parent.deal_type==\"Material Hire\"",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "description_section",
+   "fieldtype": "Section Break",
+   "label": "Description",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Text Editor",
+   "label": "Description",
+   "fetch_from": "item_code.description",
+   "fetch_if_empty": 1
+  }
+ ]
+}

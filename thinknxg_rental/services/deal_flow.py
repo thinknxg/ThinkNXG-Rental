@@ -134,7 +134,9 @@ def make_quotation_from_lead(source_name: str, target_doc=None):
         "Lead",
         source_name,
         {"Lead": {"doctype": "Quotation", "validation": {"docstatus": ["=", 0]},
-            "field_no_map": ["project", "project_title"]}},
+            "field_no_map": ["project", "project_title"]},
+         # the Lead's items become the Quotation's rows, field by field (same names); the Quotation prices them
+         "Lead Item": {"doctype": "Quotation Item"}},
         target_doc,
         post_process,
     )
